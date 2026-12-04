@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect, useRef, useActionState } from "react";
+import { Suspense, useState, useEffect, useRef, useActionState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { SectionHeader } from "@/components/ui/SectionHeader";
@@ -15,11 +16,16 @@ import { asRiskLevel } from "@/components/ui/RiskBadge";
 import { ClinicalReviewForm } from "../uploads/[id]/ClinicalReviewForm";
 import { deleteAnnotationAction, saveAnnotationAction } from "../uploads/[id]/actions";
 import { createPatientInline, type PatientInlineState } from "../pacientes/actions";
-import { LOBAR_LOCATIONS } from "@/lib/uploadReview";
+import { LOBAR_LOCATIONS, type LobarLocation } from "@/lib/uploadReview";
+import {
+    formatStudyDateLabel,
+    getLobarLabel,
+    resolveStudyLobarLocation,
+} from "@/lib/patientLongitudinal";
 import { uploadAccept, uploadFormatsLabel, validateUploadFile } from "@/lib/uploadFile";
 import { pixelGeometryFrom } from "@/lib/pixelGeometry";
 import { useBlindReadingPreference } from "@/lib/useBlindReadingPreference";
-import { EyeOff } from "lucide-react";
+import { EyeOff, GitBranch, Lock } from "lucide-react";
 
 type UploadResponse = {
     message: string;
@@ -31,6 +37,9 @@ type UploadResponse = {
     modality: string | null;
     study_date: string | null;
     patient_id_dicom: string | null;
+    patient_id?: string | null;
+    parent_upload_id?: string | null;
+    evolution_group_id?: string | null;
     /** PixelSpacing, rows y columns del DICOM (null en PNG/JPG): calibra Medir. */
     volume_metadata?: unknown;
 };
@@ -44,6 +53,7 @@ type AnalysisResult = {
     heatmap_base64?: string | null;
     original_signed_url?: string | null;
     source_slice?: { index: number; total: number } | null;
+    lobar_location?: string | null;
 };
 
 type ClinicalFeatures = {
@@ -55,6 +65,18 @@ type ClinicalFeatures = {
     spiculation: number;
     texture: number;
     malignancy: number;
+};
+
+type BaselineStudyInfo = {
+    id: string;
+    patientId: string | null;
+    originalName: string;
+    studyDate: string | null;
+    clinicalStudyDate: string | null;
+    createdAt: string;
+    lobarLocation: LobarLocation | null;
+    aiScore: number | null;
+    aiRiskLevel: string | null;
 };
 
 const FEATURE_LABELS: { key: keyof ClinicalFeatures; label: string; description: string }[] = [
@@ -85,35 +107,107 @@ const riskColor = (nivel: string) => {
     return "text-emerald-700 bg-emerald-50 border-emerald-200";
 };
 
-export default function UploadDicomPage() {
+function localTodayIso(): string {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function UploadDicomContent() {
+    const searchParams = useSearchParams();
+    const patientIdParam = searchParams.get("patientId")?.trim() ?? "";
+    const parentUploadIdParam = searchParams.get("parentUploadId")?.trim() ?? "";
+
     const [supabase] = useState(() => createClient());
 
-    const [file, setFile]               = useState<File | null>(null);
-    const [fileError, setFileError]     = useState<string | null>(null);
-    const [caseRef, setCaseRef]         = useState("");
-    const [patientId, setPatientId]     = useState("");
-    const [patients, setPatients]       = useState<{ id: string; external_id: string; display_alias: string | null }[]>([]);
-    const [loading, setLoading]         = useState(false);
-    const [analyzing, setAnalyzing]     = useState(false);
-    const [errorMsg, setErrorMsg]       = useState("");
-    const [successData, setSuccessData] = useState<UploadResponse | null>(null);
-    const [features, setFeatures]       = useState<ClinicalFeatures>(DEFAULT_FEATURES);
+    const [file, setFile]                   = useState<File | null>(null);
+    const [fileError, setFileError]         = useState<string | null>(null);
+    const [caseRef, setCaseRef]             = useState("");
+    const [studyDate, setStudyDate]         = useState(localTodayIso);
+    const [patientId, setPatientId]         = useState(patientIdParam);
+    const [patientError, setPatientError]   = useState<string | null>(null);
+    const [patients, setPatients]           = useState<{ id: string; external_id: string; display_alias: string | null }[]>([]);
+    const [loading, setLoading]             = useState(false);
+    const [analyzing, setAnalyzing]         = useState(false);
+    const [errorMsg, setErrorMsg]           = useState("");
+    const [successData, setSuccessData]     = useState<UploadResponse | null>(null);
+    const [features, setFeatures]           = useState<ClinicalFeatures>(DEFAULT_FEATURES);
     const [lobarLocation, setLobarLocation] = useState<string>("");
+    const [lobarError, setLobarError]       = useState<string | null>(null);
     const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
+    const [baselineStudy, setBaselineStudy] = useState<BaselineStudyInfo | null>(null);
     // Lectura ciega: null mientras carga. Solo con false se muestra el resultado aquí.
     const blindReading = useBlindReadingPreference();
 
-    const [modalOpen, setModalOpen]       = useState(false);
-    const processedPatientId              = useRef<string | null>(null);
+    const patientSelectRef = useRef<HTMLSelectElement>(null);
+    const fileInputRef     = useRef<HTMLInputElement>(null);
+    const lobarSelectRef   = useRef<HTMLSelectElement>(null);
+
+    const [modalOpen, setModalOpen] = useState(false);
+    const processedPatientId        = useRef<string | null>(null);
     const [modalState, modalAction, modalPending] = useActionState<PatientInlineState, FormData>(
         createPatientInline,
         {},
     );
 
     useEffect(() => {
-        supabase.from("patients").select("id, external_id, display_alias").order("created_at", { ascending: false })
-            .then(({ data }) => { if (data) setPatients(data); });
+        supabase
+            .from("patients")
+            .select("id, external_id, display_alias")
+            .order("created_at", { ascending: false })
+            .then(({ data }) => {
+                if (data) setPatients(data);
+            });
     }, [supabase]);
+
+    useEffect(() => {
+        if (patientIdParam) {
+            setPatientId((prev) => prev || patientIdParam);
+        }
+    }, [patientIdParam]);
+
+    useEffect(() => {
+        if (!parentUploadIdParam) {
+            setBaselineStudy(null);
+            return;
+        }
+        let cancelled = false;
+        supabase
+            .from("dicom_uploads")
+            .select("id, patient_id, original_name, study_date, created_at, ai_score, ai_risk_level, clinical_features, metadata_json")
+            .eq("id", parentUploadIdParam)
+            .maybeSingle()
+            .then(({ data }) => {
+                if (cancelled || !data) return;
+                const meta = (data.metadata_json ?? null) as Record<string, unknown> | null;
+                const resolvedLobe = resolveStudyLobarLocation({
+                    metadata_json: meta,
+                    clinical_features: (data.clinical_features ?? null) as Record<string, unknown> | null,
+                });
+                const info: BaselineStudyInfo = {
+                    id: data.id,
+                    patientId: data.patient_id ?? null,
+                    originalName: data.original_name,
+                    studyDate: data.study_date ?? null,
+                    clinicalStudyDate: typeof meta?.clinical_study_date === "string" ? meta.clinical_study_date : null,
+                    createdAt: data.created_at,
+                    lobarLocation: resolvedLobe,
+                    aiScore: typeof data.ai_score === "number" ? data.ai_score : null,
+                    aiRiskLevel: data.ai_risk_level ?? null,
+                };
+                setBaselineStudy(info);
+                if (info.patientId) {
+                    setPatientId(info.patientId);
+                    setPatientError(null);
+                }
+                if (info.lobarLocation) {
+                    setLobarLocation(info.lobarLocation);
+                    setLobarError(null);
+                }
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [parentUploadIdParam, supabase]);
 
     useEffect(() => {
         if (!modalState.patient) return;
@@ -122,6 +216,7 @@ export default function UploadDicomPage() {
         const p = modalState.patient;
         setPatients((prev) => (prev.some((x) => x.id === p.id) ? prev : [p, ...prev]));
         setPatientId(p.id);
+        setPatientError(null);
         setModalOpen(false);
         toast.success("Paciente registrado y seleccionado.");
     }, [modalState.patient]);
@@ -151,8 +246,18 @@ export default function UploadDicomPage() {
         setSuccessData(null);
         setAnalysisResult(null);
 
+        if (!patientId.trim()) {
+            const msg = "Debes asociar el estudio a un paciente antes de subirlo.";
+            setPatientError(msg);
+            patientSelectRef.current?.focus();
+            return;
+        }
+
         if (!file) {
-            setErrorMsg("Debes seleccionar un archivo.");
+            const msg = "Debes seleccionar un archivo DICOM o imagen.";
+            setFileError(msg);
+            setErrorMsg(msg);
+            fileInputRef.current?.focus();
             return;
         }
 
@@ -160,6 +265,7 @@ export default function UploadDicomPage() {
         if (invalidFile) {
             setFileError(invalidFile);
             toast.error(invalidFile);
+            fileInputRef.current?.focus();
             return;
         }
 
@@ -180,11 +286,15 @@ export default function UploadDicomPage() {
 
             const formData = new FormData();
             formData.append("file", file);
+            formData.append("patient_id", patientId.trim());
+            if (studyDate.trim()) {
+                formData.append("study_date_override", studyDate.trim());
+            }
             if (caseRef.trim()) {
                 formData.append("case_ref", caseRef.trim());
             }
-            if (patientId) {
-                formData.append("patient_id", patientId);
+            if (baselineStudy?.id) {
+                formData.append("parent_upload_id", baselineStudy.id);
             }
 
             const response = await fetchWithTimeout(
@@ -219,6 +329,14 @@ export default function UploadDicomPage() {
     const handleAnalyze = async () => {
         if (!successData?.dicom_id) return;
 
+        if (!lobarLocation.trim()) {
+            const msg = "Debes seleccionar la localización lobar anatómica antes de analizar.";
+            setLobarError(msg);
+            toast.error(msg);
+            lobarSelectRef.current?.focus();
+            return;
+        }
+
         const apiUrl = process.env.NEXT_PUBLIC_API_URL;
         if (!apiUrl) {
             setErrorMsg("La URL del backend no está configurada. Contacta al equipo de operaciones.");
@@ -245,7 +363,7 @@ export default function UploadDicomPage() {
                     },
                     body: JSON.stringify({
                         ...features,
-                        lobar_location: lobarLocation || null,
+                        lobar_location: lobarLocation,
                     }),
                 },
                 150_000,
@@ -273,23 +391,30 @@ export default function UploadDicomPage() {
         setSuccessData(null);
         setAnalysisResult(null);
         setFeatures(DEFAULT_FEATURES);
-        setLobarLocation("");
+        setLobarLocation(baselineStudy?.lobarLocation ?? "");
+        setLobarError(null);
         setCaseRef("");
-        setPatientId("");
+        setStudyDate(localTodayIso());
+        setPatientId(baselineStudy?.patientId ?? patientIdParam);
+        setPatientError(null);
+        setFileError(null);
         setErrorMsg("");
     };
+
+    const patientLocked = Boolean(baselineStudy?.patientId);
+    const lobeLocked = Boolean(baselineStudy?.lobarLocation);
 
     return (
         <PageContainer maxWidth="4xl">
             <SectionHeader
-                title="Subir estudio para análisis IA"
-                description="Carga un archivo DICOM (.dcm) o imagen (.png/.jpg). El modelo evaluará el estudio y devolverá score y nivel de riesgo oncológico."
+                title={baselineStudy ? "Adjuntar evolución clínica" : "Subir estudio para análisis IA"}
+                description="Carga un archivo DICOM (.dcm) o imagen (.png/.jpg). Todos los estudios requieren paciente y localización lobar anatómica."
                 action={
                     <Link
-                        href="/platform"
+                        href={patientId ? `/platform/pacientes/${patientId}` : "/platform/pacientes"}
                         className={buttonVariants({ variant: "secondary", size: "md" })}
                     >
-                        Cancelar y Volver
+                        {patientId ? "Volver al paciente" : "Cancelar y Volver"}
                     </Link>
                 }
             />
@@ -301,67 +426,156 @@ export default function UploadDicomPage() {
                 className="mb-6"
             />
 
+            {baselineStudy && (
+                <div className="mb-6 rounded-2xl border border-brand-primary/25 bg-brand-primary/5 p-5">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="flex items-start gap-3">
+                            <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-primary text-white">
+                                <GitBranch className="h-4 w-4" aria-hidden="true" />
+                            </div>
+                            <div>
+                                <p className="text-xs font-bold uppercase tracking-wider text-brand-primary">
+                                    Vinculando nuevo control evolutivo
+                                </p>
+                                <h2 className="mt-0.5 text-sm font-bold text-slate-900">
+                                    Estudio base: {baselineStudy.originalName}
+                                </h2>
+                                <p className="mt-1 text-xs text-slate-600">
+                                    Fecha base: {formatStudyDateLabel(baselineStudy.studyDate, baselineStudy.createdAt, baselineStudy.clinicalStudyDate)}
+                                    {baselineStudy.lobarLocation && (
+                                        <> · Lóbulo: <strong>{getLobarLabel(baselineStudy.lobarLocation, true)}</strong></>
+                                    )}
+                                    {blindReading === false && baselineStudy.aiScore !== null && (
+                                        <>
+                                            {" "}· Riesgo previo:{" "}
+                                            <strong>
+                                                {baselineStudy.aiRiskLevel} ({(baselineStudy.aiScore * 100).toFixed(1)}%)
+                                            </strong>
+                                        </>
+                                    )}
+                                </p>
+                            </div>
+                        </div>
+                        <Link
+                            href="/platform/upload"
+                            className="text-xs font-semibold text-slate-600 hover:text-brand-primary hover:underline"
+                        >
+                            Subir estudio independiente
+                        </Link>
+                    </div>
+                </div>
+            )}
+
             {/* PASO 1: Upload */}
             <Card>
                 <CardContent className="p-8">
-                    <form onSubmit={handleUpload} className="space-y-6">
+                    <form onSubmit={handleUpload} noValidate className="space-y-6">
 
-                        {/* Paciente asociado */}
+                        {/* Paciente asociado (OBLIGATORIO) */}
                         <div>
-                            <div className="mb-2 flex items-center justify-between">
-                                <label className="text-sm font-medium text-slate-700">
-                                    Paciente <span className="text-slate-400 font-normal">(opcional)</span>
+                            <div className="mb-2 flex items-center justify-between gap-2">
+                                <label htmlFor="upload-patient" className="text-sm font-medium text-slate-700">
+                                    Paciente asociado{" "}
+                                    <span className="text-brand-danger font-bold" aria-hidden="true">*</span>
                                 </label>
-                                <button
-                                    type="button"
-                                    onClick={() => { processedPatientId.current = null; setModalOpen(true); }}
-                                    className="text-sm font-medium text-brand-primary hover:text-brand-primary-hover hover:underline transition-colors"
-                                >
-                                    + Registrar paciente
-                                </button>
+                                {!patientLocked && (
+                                    <button
+                                        type="button"
+                                        onClick={() => { processedPatientId.current = null; setModalOpen(true); }}
+                                        className="text-sm font-medium text-brand-primary hover:text-brand-primary-hover hover:underline transition-colors"
+                                    >
+                                        + Registrar paciente
+                                    </button>
+                                )}
                             </div>
                             <select
+                                ref={patientSelectRef}
+                                id="upload-patient"
+                                name="patient_id"
+                                required
+                                aria-required="true"
+                                aria-invalid={patientError ? true : undefined}
+                                aria-describedby={patientError ? "upload-patient-error" : "upload-patient-help"}
                                 value={patientId}
-                                onChange={(e) => setPatientId(e.target.value)}
-                                className="block w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-700 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary outline-none transition-all"
+                                disabled={patientLocked || !!successData}
+                                onChange={(e) => {
+                                    setPatientId(e.target.value);
+                                    if (e.target.value) setPatientError(null);
+                                }}
+                                className={`block w-full rounded-xl border bg-slate-50 px-4 py-3 text-sm text-slate-700 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary outline-none transition-all disabled:bg-slate-100 disabled:text-slate-600 ${
+                                    patientError ? "border-brand-danger ring-1 ring-brand-danger/30" : "border-slate-300"
+                                }`}
                             >
-                                <option value="">Sin paciente asociado</option>
+                                <option value="">Selecciona un paciente…</option>
                                 {patients.map((p) => (
                                     <option key={p.id} value={p.id}>
                                         {p.display_alias ? `${p.display_alias} (${p.external_id})` : p.external_id}
                                     </option>
                                 ))}
                             </select>
-                            <p className="text-xs text-slate-400 mt-1">
-                                Asociar el estudio a un paciente para agrupar sus análisis.
+                            {patientError && (
+                                <p id="upload-patient-error" role="alert" className="mt-2 text-sm font-medium text-brand-danger">
+                                    {patientError}
+                                </p>
+                            )}
+                            <p id="upload-patient-help" className="text-xs text-slate-500 mt-1.5 flex items-center gap-1">
+                                {patientLocked && <Lock className="h-3.5 w-3.5 text-brand-primary" aria-hidden="true" />}
+                                {patientLocked
+                                    ? "Paciente fijado automáticamente desde el estudio base de evolución."
+                                    : "Obligatorio para habilitar el historial longitudinal del paciente."}
                             </p>
                         </div>
 
-                        {/* Referencia del caso */}
-                        <div>
-                            <label className="mb-2 block text-sm font-medium text-slate-700">
-                                Referencia del caso <span className="text-slate-400 font-normal">(opcional)</span>
-                            </label>
-                            <input
-                                type="text"
-                                value={caseRef}
-                                onChange={(e) => setCaseRef(e.target.value)}
-                                placeholder="Ej: Caso-001, Paciente-Juan, Estudio-Tórax-2026..."
-                                className="block w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-700 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary outline-none transition-all"
-                            />
-                            <p className="text-xs text-slate-400 mt-1">
-                                Referencia interna para identificar el caso en el historial.
-                            </p>
+                        {/* Referencia del caso y fecha clínica del estudio */}
+                        <div className="grid gap-4 md:grid-cols-2">
+                            <div>
+                                <label htmlFor="upload-case-ref" className="mb-2 block text-sm font-medium text-slate-700">
+                                    Referencia del caso <span className="text-slate-400 font-normal">(opcional)</span>
+                                </label>
+                                <input
+                                    id="upload-case-ref"
+                                    name="case_ref"
+                                    type="text"
+                                    value={caseRef}
+                                    onChange={(e) => setCaseRef(e.target.value)}
+                                    placeholder="Ej: Control-3M, Caso-001..."
+                                    className="block w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-700 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary outline-none transition-all"
+                                />
+                                <p className="text-xs text-slate-400 mt-1">
+                                    Referencia interna para identificar el control en el expediente.
+                                </p>
+                            </div>
+                            <div>
+                                <label htmlFor="upload-study-date" className="mb-2 block text-sm font-medium text-slate-700">
+                                    Fecha clínica del estudio
+                                </label>
+                                <input
+                                    id="upload-study-date"
+                                    name="study_date_override"
+                                    type="date"
+                                    value={studyDate}
+                                    disabled={!!successData}
+                                    onChange={(e) => setStudyDate(e.target.value)}
+                                    className="block w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-700 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary outline-none transition-all disabled:bg-slate-100"
+                                />
+                                <p className="text-xs text-slate-400 mt-1">
+                                    Por defecto hoy; ajústala si cargas una TAC de otra fecha.
+                                </p>
+                            </div>
                         </div>
 
                         {/* Archivo */}
                         <div>
                             <label htmlFor="upload-file" className="mb-2 block text-sm font-medium text-slate-700">
-                                Archivo DICOM o imagen
+                                Archivo DICOM o imagen{" "}
+                                <span className="text-brand-danger font-bold" aria-hidden="true">*</span>
                             </label>
                             <input
+                                ref={fileInputRef}
                                 id="upload-file"
+                                name="file"
                                 type="file"
+                                required
                                 accept={uploadAccept()}
                                 aria-invalid={fileError ? true : undefined}
                                 aria-describedby={fileError ? "upload-file-error" : undefined}
@@ -376,7 +590,7 @@ export default function UploadDicomPage() {
                                 className="block w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-700 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-brand-primary/10 file:text-brand-primary hover:file:bg-brand-primary/20 transition-all font-medium focus:border-brand-primary focus:ring-1 focus:ring-brand-primary outline-none"
                             />
                             {fileError && (
-                                <p id="upload-file-error" role="alert" className="mt-2 text-sm font-medium text-slate-800">
+                                <p id="upload-file-error" role="alert" className="mt-2 text-sm font-medium text-brand-danger">
                                     {fileError}
                                 </p>
                             )}
@@ -452,21 +666,34 @@ export default function UploadDicomPage() {
                             Parámetros radiológicos
                         </h2>
                         <p className="text-sm text-slate-500 mb-6">
-                            Ingresa la localización anatómica y las 8 características clínicas del nódulo para el análisis IA.
+                            Selecciona la localización anatómica del nódulo y ajusta las 8 características clínicas LIDC-IDRI para el análisis IA.
                         </p>
 
-                        {/* Selector de Localización Lobar Anatómica */}
+                        {/* Selector de Localización Lobar Anatómica (OBLIGATORIO) */}
                         <div className="mb-6">
                             <label htmlFor="upload-lobar-location" className="mb-2 block text-sm font-medium text-slate-700">
-                                Localización lobar anatómica <span className="text-slate-400 font-normal">(opcional)</span>
+                                Localización lobar anatómica{" "}
+                                <span className="text-brand-danger font-bold" aria-hidden="true">*</span>
                             </label>
                             <select
+                                ref={lobarSelectRef}
                                 id="upload-lobar-location"
+                                name="lobar_location"
+                                required
+                                aria-required="true"
+                                disabled={lobeLocked}
+                                aria-invalid={lobarError ? true : undefined}
+                                aria-describedby={lobarError ? "upload-lobar-error" : "upload-lobar-help"}
                                 value={lobarLocation}
-                                onChange={(e) => setLobarLocation(e.target.value)}
-                                className="block w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-700 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary outline-none transition-all font-medium"
+                                onChange={(e) => {
+                                    setLobarLocation(e.target.value);
+                                    if (e.target.value) setLobarError(null);
+                                }}
+                                className={`block w-full rounded-xl border bg-slate-50 px-4 py-3 text-sm text-slate-700 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary outline-none transition-all font-medium disabled:bg-slate-100 disabled:text-slate-600 ${
+                                    lobarError ? "border-brand-danger ring-1 ring-brand-danger/30" : "border-slate-300"
+                                }`}
                             >
-                                <option value="">Sin especificar / Pendiente de lectura anatómica</option>
+                                <option value="">Selecciona el lóbulo pulmonar…</option>
                                 <optgroup label="Pulmón Derecho">
                                     {LOBAR_LOCATIONS.filter((l) => l.side === "Pulmón Derecho").map((l) => (
                                         <option key={l.value} value={l.value}>
@@ -482,8 +709,16 @@ export default function UploadDicomPage() {
                                     ))}
                                 </optgroup>
                             </select>
-                            <p className="text-xs text-slate-400 mt-1">
-                                Lóbulo pulmonar donde se identifica la lesión para representarlo en el informe clínico.
+                            {lobarError && (
+                                <p id="upload-lobar-error" role="alert" className="mt-2 text-sm font-medium text-brand-danger">
+                                    {lobarError}
+                                </p>
+                            )}
+                            <p id="upload-lobar-help" className="text-xs text-slate-500 mt-1.5 flex items-center gap-1">
+                                {lobeLocked && <Lock className="h-3.5 w-3.5 text-brand-primary" aria-hidden="true" />}
+                                {lobeLocked
+                                    ? "Lóbulo fijado automáticamente para mantener trazabilidad anatómica con el estudio base."
+                                    : "Obligatorio para construir el mapa pulmonar y comparar controles de la misma zona."}
                             </p>
                         </div>
 
@@ -549,13 +784,21 @@ export default function UploadDicomPage() {
                                 Análisis completado. Tienes la lectura ciega activa: abre el estudio para registrar tu impresión antes de ver la IA.
                             </p>
                         </div>
-                        <div className="mt-6 flex flex-col sm:flex-row gap-3">
+                        <div className="mt-6 flex flex-col sm:flex-row flex-wrap gap-3">
                             <Link
                                 href={`/platform/uploads/${analysisResult.dicom_id}`}
                                 className={buttonVariants({ variant: "primary", size: "md" })}
                             >
                                 Abrir el estudio
                             </Link>
+                            {patientId && (
+                                <Link
+                                    href={`/platform/pacientes/${patientId}`}
+                                    className={buttonVariants({ variant: "secondary", size: "md" })}
+                                >
+                                    Ver evolución del paciente
+                                </Link>
+                            )}
                             <Button onClick={handleReset} variant="secondary" size="md">
                                 Subir otro estudio
                             </Button>
@@ -640,13 +883,21 @@ export default function UploadDicomPage() {
                             ⚠️ Este resultado es de apoyo diagnóstico y no reemplaza el criterio del especialista.
                         </p>
 
-                        <div className="mt-6 flex flex-col sm:flex-row gap-3">
+                        <div className="mt-6 flex flex-col sm:flex-row flex-wrap gap-3">
                             <Link
                                 href={`/platform/uploads/${analysisResult.dicom_id}/informe`}
                                 className={buttonVariants({ variant: "primary", size: "md" })}
                             >
                                 Ver Informe Estandarizado →
                             </Link>
+                            {patientId && (
+                                <Link
+                                    href={`/platform/pacientes/${patientId}`}
+                                    className={buttonVariants({ variant: "secondary", size: "md" })}
+                                >
+                                    Ver evolución del paciente
+                                </Link>
+                            )}
                             <Link
                                 href={`/platform/uploads/${analysisResult.dicom_id}`}
                                 className={buttonVariants({ variant: "secondary", size: "md" })}
@@ -665,9 +916,7 @@ export default function UploadDicomPage() {
                 </Card>
             )}
 
-            {/* PASO 4: Valoración del especialista (la misma que en el historial).
-                key por estudio: "Subir otro estudio" arranca con el formulario limpio.
-                Con lectura ciega no se muestra: guardar una valoración revelaría la IA. */}
+            {/* PASO 4: Valoración del especialista */}
             {analysisResult && blindReading === false && (
                 <div className="mt-6">
                     <ClinicalReviewForm
@@ -760,5 +1009,19 @@ export default function UploadDicomPage() {
                 </form>
             </Modal>
         </PageContainer>
+    );
+}
+
+export default function UploadDicomPage() {
+    return (
+        <Suspense
+            fallback={
+                <PageContainer maxWidth="4xl">
+                    <div className="py-12 text-sm text-slate-500">Cargando módulo de carga…</div>
+                </PageContainer>
+            }
+        >
+            <UploadDicomContent />
+        </Suspense>
     );
 }

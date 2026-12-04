@@ -1,6 +1,7 @@
 import base64
 import io
 import os
+import re
 import tempfile
 import time
 import zipfile
@@ -12,7 +13,7 @@ import httpx
 import numpy as np
 import pydicom
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 from app.core.config import SUPABASE_BUCKET_NAME
 from app.core.deidentifier import deidentify_dicom_bytes
@@ -49,6 +50,9 @@ REQUIRED_DICOM_TAGS = [
 ]
 
 
+VALID_LOBAR_LOCATIONS = {"lsd", "lmd", "lid", "lsi", "lii"}
+
+
 class ClinicalFeatures(BaseModel):
     subtlety: float = 3.0
     calcification: float = 6.0
@@ -58,7 +62,20 @@ class ClinicalFeatures(BaseModel):
     spiculation: float = 1.0
     texture: float = 5.0
     malignancy: float = 3.0
-    lobar_location: Optional[str] = None
+    lobar_location: str
+
+    @field_validator("lobar_location", mode="before")
+    @classmethod
+    def validate_lobar_location(cls, value: Any) -> str:
+        if not isinstance(value, str):
+            raise ValueError("Debes indicar una localización lobar válida (LSD, LMD, LID, LSI o LII).")
+        normalized = value.strip().lower()
+        if normalized not in VALID_LOBAR_LOCATIONS:
+            raise ValueError("Debes indicar una localización lobar válida (LSD, LMD, LID, LSI o LII).")
+        return normalized
+
+
+ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 @router.post("/dicom/upload")
@@ -66,6 +83,8 @@ async def upload_dicom(
     file: UploadFile = File(...),
     case_ref: str = Form(""),
     patient_id: Optional[str] = Form(None),
+    parent_upload_id: Optional[str] = Form(None),
+    study_date_override: Optional[str] = Form(None),
     current_user: dict = Depends(get_current_user),
 ):
     if not file.filename:
@@ -87,6 +106,51 @@ async def upload_dicom(
         raise HTTPException(status_code=400, detail="Archivo vacío")
     if len(contents) > MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="El archivo supera el máximo de 50 MB.")
+
+    clean_study_date_override = (study_date_override or "").strip() or None
+    if clean_study_date_override and not ISO_DATE_RE.match(clean_study_date_override):
+        raise HTTPException(
+            status_code=400,
+            detail="Fecha de estudio no válida (use formato YYYY-MM-DD).",
+        )
+
+    clean_patient_id = (patient_id or "").strip()
+    if not clean_patient_id:
+        raise HTTPException(status_code=400, detail="Debes asociar el estudio a un paciente.")
+
+    patient_res = (
+        supabase.table("patients")
+        .select("id")
+        .eq("id", clean_patient_id)
+        .eq("user_id", current_user["id"])
+        .limit(1)
+        .execute()
+    )
+    if not patient_res.data:
+        raise HTTPException(status_code=404, detail="Paciente no encontrado.")
+
+    clean_parent_id = (parent_upload_id or "").strip() or None
+    evolution_group_id: Optional[str] = None
+    if clean_parent_id:
+        parent_res = (
+            supabase.table("dicom_uploads")
+            .select("id, patient_id, metadata_json")
+            .eq("id", clean_parent_id)
+            .eq("user_id", current_user["id"])
+            .limit(1)
+            .execute()
+        )
+        parent_row = (
+            parent_res.data[0]
+            if isinstance(parent_res.data, list) and parent_res.data
+            else (parent_res.data if isinstance(parent_res.data, dict) else None)
+        )
+        if not parent_row:
+            raise HTTPException(status_code=404, detail="Estudio previo de referencia no encontrado.")
+        if parent_row.get("patient_id") and parent_row["patient_id"] != clean_patient_id:
+            raise HTTPException(status_code=400, detail="El estudio previo pertenece a otro paciente.")
+        parent_meta = parent_row.get("metadata_json") or {}
+        evolution_group_id = parent_meta.get("evolution_group_id") or clean_parent_id
 
     is_dicom = upload_kind == "dicom"
     is_zip = upload_kind == "dicom_series"
@@ -250,6 +314,10 @@ async def upload_dicom(
             file_options={"content-type": content_type},
         )
 
+        raw_dicom_study_date = study_date
+        if not study_date and clean_study_date_override:
+            study_date = clean_study_date_override.replace("-", "")
+
         preview_storage_path = None
         metadata_dict = {
             "filename": file.filename,
@@ -257,6 +325,10 @@ async def upload_dicom(
             "uploaded_by_email": current_user["email"],
             "file_ext": file_ext,
             "case_ref": case_ref or None,
+            "dicom_study_date": raw_dicom_study_date,
+            "clinical_study_date": clean_study_date_override,
+            "parent_upload_id": clean_parent_id,
+            "evolution_group_id": evolution_group_id,
             "deidentified": is_dicom or is_zip or is_nifti,
             "deidentified_at": audit_deid["deidentified_at"] if audit_deid else None,
             "tags_cleared": audit_deid["tags_cleared_count"] if audit_deid else 0,
@@ -274,8 +346,9 @@ async def upload_dicom(
             "file_size": len(contents),
             "modality": modality,
             "study_date": study_date,
+            "clinical_study_date": clean_study_date_override,
             "patient_id_dicom": patient_id_dicom,
-            "patient_id": patient_id or None,
+            "patient_id": clean_patient_id,
             "upload_status": "uploaded",
             "file_type": file_type,
             "metadata_json": metadata_dict,
@@ -307,9 +380,13 @@ async def upload_dicom(
             "preview_storage_path": preview_storage_path,
             "modality": modality,
             "study_date": study_date,
+            "clinical_study_date": clean_study_date_override,
             "patient_id_dicom": patient_id_dicom,
             "file_type": file_type,
             "case_ref": case_ref or None,
+            "patient_id": clean_patient_id,
+            "parent_upload_id": clean_parent_id,
+            "evolution_group_id": evolution_group_id,
             "volume_metadata": volume_meta,
         }
 
@@ -431,6 +508,7 @@ async def analyze_dicom(
 
         # Guardar metadatos adicionales si están presentes en la tabla
         meta_json = record.get("metadata_json") or {}
+        meta_json["lobar_location"] = features.lobar_location
         meta_json["explicabilidad"] = {key: explicabilidad.get(key) for key in
             ("metodo", "target", "scope", "native_layer_shapes", "source_slice_index", "weights_sha256")}
         meta_json["analysis_source_slice"] = source_slice_index
@@ -468,6 +546,7 @@ async def analyze_dicom(
             "heatmap_base64": heatmap_base64,
             "subtipo_histologico": subtipo_histologico,
             "lobar_info": lobar_info,
+            "lobar_location": features.lobar_location,
             "source_slice": source_slice,
             "original_signed_url": original_signed_url,
         }

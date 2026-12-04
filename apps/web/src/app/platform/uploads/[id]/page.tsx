@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { EyeOff, FileText } from "lucide-react";
+import { EyeOff, FileText, GitBranch } from "lucide-react";
 import { createClient } from "@/utils/supabase/server";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { SectionHeader } from "@/components/ui/SectionHeader";
@@ -171,6 +171,22 @@ export default async function UploadDetailPage({ params }: PageProps) {
                         >
                             ← Volver al historial
                         </Link>
+                        {upload.patient_id && (
+                            <>
+                                <Link
+                                    href={`/platform/pacientes/${upload.patient_id}`}
+                                    className={buttonVariants({ variant: "secondary", size: "md" })}
+                                >
+                                    Ver evolución paciente
+                                </Link>
+                                <Link
+                                    href={`/platform/upload?patientId=${upload.patient_id}&parentUploadId=${upload.id}`}
+                                    className={buttonVariants({ variant: "secondary", size: "md" })}
+                                >
+                                    <GitBranch className="w-4 h-4 mr-1.5" /> Adjuntar evolución
+                                </Link>
+                            </>
+                        )}
                         {isAnalyzed && !blindPending && (
                             <Link
                                 href={`/platform/uploads/${upload.id}/informe`}
@@ -195,6 +211,17 @@ export default async function UploadDetailPage({ params }: PageProps) {
                 <Link href="/platform/modelo#referencias" className="text-brand-primary underline underline-offset-2 hover:text-brand-primary-hover">
                     Ver fuentes y marco normativo
                 </Link>
+                {typeof upload.metadata_json?.parent_upload_id === "string" && (
+                    <>
+                        {" · "}
+                        <Link
+                            href={`/platform/uploads/${upload.metadata_json.parent_upload_id}`}
+                            className="text-brand-primary font-semibold underline underline-offset-2 hover:text-brand-primary-hover"
+                        >
+                            Ver estudio previo vinculado →
+                        </Link>
+                    </>
+                )}
             </p>
 
             {/* Lectura ciega pendiente: visor sin IA e impresión inicial */}

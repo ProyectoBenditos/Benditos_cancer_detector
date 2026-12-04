@@ -57,13 +57,16 @@ def test_dicom_upload_archivo_vacio_devuelve_400(client, auth_headers):
     assert response.status_code == 400
 
 
+DEFAULT_PATIENT_ID = "patient-uuid-test"
+
+
 def test_dicom_upload_png_acepta_y_persiste(client, auth_headers, supabase_mock):
     """Subir un .png válido devuelve 200, file_type='image' y persiste en storage."""
     response = client.post(
         "/api/v1/dicom/upload",
         headers=auth_headers,
         files={"file": ("scan.png", b"\x89PNG\r\n\x1a\nfake-png-bytes", "image/png")},
-        data={"case_ref": "case-test-png-001"},
+        data={"case_ref": "case-test-png-001", "patient_id": DEFAULT_PATIENT_ID},
     )
     assert response.status_code == 200
     payload = response.json()
@@ -80,7 +83,7 @@ def test_dicom_upload_jpg_acepta_y_persiste(client, auth_headers, supabase_mock)
         "/api/v1/dicom/upload",
         headers=auth_headers,
         files={"file": ("tomografia.jpg", b"\xff\xd8\xff\xe0fake-jpg-bytes", "image/jpeg")},
-        data={"case_ref": "case-test-jpg-002"},
+        data={"case_ref": "case-test-jpg-002", "patient_id": DEFAULT_PATIENT_ID},
     )
     assert response.status_code == 200
     payload = response.json()
@@ -104,7 +107,7 @@ def test_dicom_upload_dcm_desidentifica_en_origen_y_persiste(client, auth_header
         "/api/v1/dicom/upload",
         headers=auth_headers,
         files={"file": ("estudio_pulmon.dcm", dcm_bytes, "application/dicom")},
-        data={"case_ref": "case-test-dcm-003"},
+        data={"case_ref": "case-test-dcm-003", "patient_id": DEFAULT_PATIENT_ID},
     )
     assert response.status_code == 200
     payload = response.json()
@@ -149,6 +152,7 @@ def test_dicom_upload_dcm_modalidad_no_ct_devuelve_400(client, auth_headers):
         "/api/v1/dicom/upload",
         headers=auth_headers,
         files={"file": ("cerebro_rm.dcm", mr_bytes, "application/dicom")},
+        data={"patient_id": DEFAULT_PATIENT_ID},
     )
     assert response.status_code == 400
     assert "Modalidad MR no soportada" in response.json().get("detail", "")
@@ -172,7 +176,7 @@ def test_dicom_upload_zip_multicorte_acepta_y_extrae_volumen(client, auth_header
         "/api/v1/dicom/upload",
         headers=auth_headers,
         files={"file": ("serie_torax_160cortes.zip", zip_buf.getvalue(), "application/zip")},
-        data={"case_ref": "case-test-multislice-3d"},
+        data={"case_ref": "case-test-multislice-3d", "patient_id": DEFAULT_PATIENT_ID},
     )
     assert response.status_code == 200
     payload = response.json()
@@ -200,6 +204,7 @@ def test_dicom_upload_zip_sin_dicoms_devuelve_400(client, auth_headers, volume_u
         "/api/v1/dicom/upload",
         headers=auth_headers,
         files={"file": ("invalido.zip", zip_buf.getvalue(), "application/zip")},
+        data={"patient_id": DEFAULT_PATIENT_ID},
     )
     assert response.status_code == 400
     assert "no contiene cortes tomográficos" in response.json().get("detail", "")
@@ -233,7 +238,7 @@ def test_dicom_upload_nii_acepta_y_extrae_volumen(client, auth_headers, supabase
         "/api/v1/dicom/upload",
         headers=auth_headers,
         files={"file": ("torax_volumen.nii.gz", nii_bytes, "application/gzip")},
-        data={"case_ref": "case-test-nii-001"},
+        data={"case_ref": "case-test-nii-001", "patient_id": DEFAULT_PATIENT_ID},
     )
     assert response.status_code == 200
     payload = response.json()
@@ -261,6 +266,7 @@ def test_dicom_upload_nii_desidentifica_cabecera(client, auth_headers, supabase_
         "/api/v1/dicom/upload",
         headers=auth_headers,
         files={"file": ("torax.nii.gz", nii_bytes, "application/gzip")},
+        data={"patient_id": DEFAULT_PATIENT_ID},
     )
     assert response.status_code == 200
 
@@ -313,6 +319,7 @@ def test_dicom_upload_zip_varias_series_devuelve_400(client, auth_headers, volum
         "/api/v1/dicom/upload",
         headers=auth_headers,
         files={"file": ("dos_series.zip", zip_buf.getvalue(), "application/zip")},
+        data={"patient_id": DEFAULT_PATIENT_ID},
     )
     assert response.status_code == 400
     assert "2 series CT" in response.json().get("detail", "")
@@ -369,6 +376,7 @@ def test_upload_dcm_sigue_funcionando_con_bandera_apagada(client, auth_headers, 
         "/api/v1/dicom/upload",
         headers=auth_headers,
         files={"file": ("estudio.dcm", make_test_dicom_bytes(), "application/dicom")},
+        data={"patient_id": DEFAULT_PATIENT_ID},
     )
     assert response.status_code == 200, response.text
     assert response.json()["file_type"] == "dicom"
@@ -380,10 +388,68 @@ def test_upload_png_sigue_funcionando_con_bandera_apagada(client, auth_headers, 
         "/api/v1/dicom/upload",
         headers=auth_headers,
         files={"file": ("scan.png", b"\x89PNG\r\n\x1a\nfake-png-bytes", "image/png")},
+        data={"patient_id": DEFAULT_PATIENT_ID},
     )
     assert response.status_code == 200, response.text
     assert response.json()["file_type"] == "image"
     assert supabase_mock.storage.from_().upload.called
+
+
+def test_dicom_upload_sin_patient_id_devuelve_400(client, auth_headers, supabase_mock):
+    response = client.post(
+        "/api/v1/dicom/upload",
+        headers=auth_headers,
+        files={"file": ("scan.png", b"\x89PNG\r\n\x1a\nfake-png-bytes", "image/png")},
+    )
+    assert response.status_code == 400
+    assert "paciente" in response.json().get("detail", "").lower()
+    assert not supabase_mock.storage.from_().upload.called
+
+
+def test_dicom_upload_con_parent_upload_id_guarda_cadena_evolutiva(client, auth_headers, supabase_mock):
+    response = client.post(
+        "/api/v1/dicom/upload",
+        headers=auth_headers,
+        files={"file": ("control_3m.png", b"\x89PNG\r\n\x1a\nfake-png-bytes", "image/png")},
+        data={"patient_id": DEFAULT_PATIENT_ID, "parent_upload_id": "baseline-uuid-1"},
+    )
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["patient_id"] == DEFAULT_PATIENT_ID
+    assert payload["parent_upload_id"] == "baseline-uuid-1"
+    assert payload["evolution_group_id"] == "baseline-uuid-1"
+    inserted = next(
+        c.args[0]
+        for c in supabase_mock.table().insert.call_args_list
+        if c.args and "metadata_json" in c.args[0]
+    )
+    assert inserted["metadata_json"]["parent_upload_id"] == "baseline-uuid-1"
+    assert inserted["metadata_json"]["evolution_group_id"] == "baseline-uuid-1"
+
+
+def test_dicom_upload_con_study_date_override_persiste_y_valida_formato(client, auth_headers, supabase_mock):
+    bad = client.post(
+        "/api/v1/dicom/upload",
+        headers=auth_headers,
+        files={"file": ("scan.png", b"\x89PNG\r\n\x1a\nfake-png-bytes", "image/png")},
+        data={"patient_id": DEFAULT_PATIENT_ID, "study_date_override": "04/12/2026"},
+    )
+    assert bad.status_code == 400
+
+    ok = client.post(
+        "/api/v1/dicom/upload",
+        headers=auth_headers,
+        files={"file": ("scan.png", b"\x89PNG\r\n\x1a\nfake-png-bytes", "image/png")},
+        data={"patient_id": DEFAULT_PATIENT_ID, "study_date_override": "2026-12-04"},
+    )
+    assert ok.status_code == 200, ok.text
+    assert ok.json()["clinical_study_date"] == "2026-12-04"
+    inserted = next(
+        c.args[0]
+        for c in supabase_mock.table().insert.call_args_list
+        if c.args and "metadata_json" in c.args[0]
+    )
+    assert inserted["metadata_json"]["clinical_study_date"] == "2026-12-04"
 
 
 # ── /api/v1/dicom/analyze/{id}: contrato con el servicio de IA ───────────────
@@ -421,8 +487,9 @@ def _prepare_analysis(supabase_mock, monkeypatch, *, original_name, file_type, f
     return sent
 
 
-def _analyze(client, auth_headers):
-    return client.post("/api/v1/dicom/analyze/upload-uuid-test", headers=auth_headers, json={})
+def _analyze(client, auth_headers, lobar_location: str | None = "lsd"):
+    body = {} if lobar_location is None else {"lobar_location": lobar_location}
+    return client.post("/api/v1/dicom/analyze/upload-uuid-test", headers=auth_headers, json=body)
 
 
 def _updates(supabase_mock):
@@ -709,3 +776,26 @@ def test_analyze_exitoso_registra_dicom_analysis_completed(client, auth_headers,
     assert fields["model_version"] == "oncoscan-ai@multimodal-v1.2"
     assert isinstance(fields["inference_time_ms"], int)
     assert set(fields) == {"upload_id_hash", "inference_time_ms", "model_version"}
+
+
+def test_analyze_sin_lobar_location_devuelve_422(client, auth_headers, supabase_mock, monkeypatch):
+    _prepare_analysis(
+        supabase_mock, monkeypatch,
+        original_name="estudio.dcm", file_type="dicom", file_bytes=make_test_dicom_bytes(),
+    )
+    response = _analyze(client, auth_headers, lobar_location=None)
+    assert response.status_code == 422
+
+
+def test_analyze_persiste_lobar_location_normalizado_en_metadata_json(client, auth_headers, supabase_mock, monkeypatch):
+    monkeypatch.delenv("AI_INPUT_MODE", raising=False)
+    _prepare_analysis(
+        supabase_mock, monkeypatch,
+        original_name="estudio.dcm", file_type="dicom", file_bytes=make_test_dicom_bytes(),
+    )
+    response = _analyze(client, auth_headers, lobar_location="LSI")
+    assert response.status_code == 200, response.text
+    assert response.json()["lobar_location"] == "lsi"
+    update = next(u for u in _updates(supabase_mock) if "metadata_json" in u)
+    assert update["metadata_json"]["lobar_location"] == "lsi"
+    assert update["clinical_features"]["lobar_location"] == "lsi"

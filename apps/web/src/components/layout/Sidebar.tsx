@@ -87,6 +87,14 @@ export function Sidebar({ id, userRole, open, onClose, onNavigate }: SidebarProp
         </Link>
 
         <Link
+          href="/platform/pacientes"
+          className={`${linkBase} ${isActive("/platform/pacientes") ? linkActive : linkInactive}`}
+        >
+          <Users className="w-5 h-5" aria-hidden="true" />
+          Pacientes Registrados
+        </Link>
+
+        <Link
           href="/platform/upload"
           className={`${linkBase} ${isActive("/platform/upload") ? linkActive : linkInactive}`}
         >
@@ -124,20 +132,6 @@ export function Sidebar({ id, userRole, open, onClose, onNavigate }: SidebarProp
         >
           <Layers className="w-5 h-5" aria-hidden="true" />
           Análisis por Lote
-        </Link>
-
-        <div className="my-6 border-t border-white/10"></div>
-
-        <p className="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
-          Expedientes
-        </p>
-
-        <Link
-          href="/platform/pacientes"
-          className={`${linkBase} ${isActive("/platform/pacientes") ? linkActive : linkInactive}`}
-        >
-          <Users className="w-5 h-5" aria-hidden="true" />
-          Pacientes Registrados
         </Link>
 
         {userRole === "admin" && (

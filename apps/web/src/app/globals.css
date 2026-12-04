@@ -72,5 +72,11 @@ html {
     background: #ffffff !important;
     color: #0f172a !important;
   }
+
+  [data-sonner-toaster],
+  [data-sonner-toast],
+  section[aria-label*="Notifications"] {
+    display: none !important;
+  }
 }
 

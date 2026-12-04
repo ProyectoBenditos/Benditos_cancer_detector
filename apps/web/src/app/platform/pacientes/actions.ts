@@ -3,6 +3,11 @@
 import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import {
+  encodePatientNotes,
+  parsePatientNotes,
+  type FollowupIntervalMonths,
+} from "@/lib/patientLongitudinal";
 
 export type PatientState = {
   error?: string;
@@ -104,4 +109,65 @@ export async function createPatientInline(
   }
 
   return { patient: data };
+}
+
+export type UpdateFollowupResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function updatePatientFollowupAction(
+  patientId: string,
+  intervalMonths: FollowupIntervalMonths | null,
+  nextFollowupAt: string | null,
+): Promise<UpdateFollowupResult> {
+  if (!UUID_RE.test(patientId)) {
+    return { ok: false, error: "Paciente no válido." };
+  }
+  if (intervalMonths !== null && intervalMonths !== 3 && intervalMonths !== 6 && intervalMonths !== 12) {
+    return { ok: false, error: "Intervalo de seguimiento no válido." };
+  }
+  const cleanDate = nextFollowupAt?.trim() || null;
+  if (cleanDate !== null && !ISO_DATE_RE.test(cleanDate)) {
+    return { ok: false, error: "Formato de fecha no válido (YYYY-MM-DD)." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "No autenticado." };
+
+  const { data: row, error: fetchError } = await supabase
+    .from("patients")
+    .select("notes")
+    .eq("id", patientId)
+    .eq("user_id", user.id)
+    .single();
+
+  if (fetchError || !row) {
+    return { ok: false, error: "No se encontró el paciente." };
+  }
+
+  const { cleanNotes } = parsePatientNotes(row.notes);
+  const encodedNotes = encodePatientNotes(cleanNotes, {
+    intervalMonths,
+    nextFollowupAt: cleanDate,
+  });
+
+  const { error: updateError } = await supabase
+    .from("patients")
+    .update({ notes: encodedNotes })
+    .eq("id", patientId)
+    .eq("user_id", user.id);
+
+  if (updateError) {
+    return { ok: false, error: "No se pudo guardar la agenda de control." };
+  }
+
+  revalidatePath("/platform/pacientes");
+  revalidatePath(`/platform/pacientes/${patientId}`);
+  return { ok: true };
 }

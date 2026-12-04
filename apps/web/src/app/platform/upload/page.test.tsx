@@ -5,13 +5,30 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 const mocks = vi.hoisted(() => ({
   session: null as { access_token: string } | null,
   blind: false as boolean | null,
+  searchParams: new URLSearchParams(),
 }));
 
 const toastError = vi.fn();
 vi.mock("sonner", () => ({ toast: { error: (...args: unknown[]) => toastError(...args), success: vi.fn() } }));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => mocks.searchParams,
+}));
 vi.mock("@/utils/supabase/client", () => ({
   createClient: () => ({
-    from: () => ({ select: () => ({ order: () => Promise.resolve({ data: [] }) }) }),
+    from: (table: string) => ({
+      select: () => ({
+        order: () =>
+          Promise.resolve({
+            data:
+              table === "patients"
+                ? [{ id: "pat-1", external_id: "PAC-001", display_alias: "Luchito" }]
+                : [],
+          }),
+        eq: () => ({
+          maybeSingle: () => Promise.resolve({ data: null }),
+        }),
+      }),
+    }),
     auth: { getSession: () => Promise.resolve({ data: { session: mocks.session }, error: null }) },
   }),
 }));
@@ -32,17 +49,18 @@ afterEach(() => {
   toastError.mockReset();
   mocks.session = null;
   mocks.blind = false;
+  mocks.searchParams = new URLSearchParams();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
 
 function chooseFile(name: string) {
-  const input = screen.getByLabelText("Archivo DICOM o imagen") as HTMLInputElement;
+  const input = screen.getByLabelText(/Archivo DICOM o imagen/) as HTMLInputElement;
   fireEvent.change(input, { target: { files: [new File(["x"], name)] } });
   return input;
 }
 
-describe("UploadDicomPage: error de archivo", () => {
+describe("UploadDicomPage: validación y errores", () => {
   it("un formato no soportado deja un alert persistente enlazado al input", () => {
     render(<UploadDicomPage />);
     const input = chooseFile("a.tar.gz");
@@ -65,6 +83,59 @@ describe("UploadDicomPage: error de archivo", () => {
     expect(input).not.toHaveAttribute("aria-invalid");
     expect(input).not.toHaveAttribute("aria-describedby");
   });
+
+  it("impide subir estudio sin paciente asociado y enfoca el selector", () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "http://api.test");
+
+    render(<UploadDicomPage />);
+    chooseFile("estudio.dcm");
+    fireEvent.click(screen.getByRole("button", { name: "Subir DICOM" }));
+
+    const patientSelect = screen.getByLabelText(/Paciente asociado/);
+    const alert = screen.getByRole("alert");
+    expect(alert.id).toBe("upload-patient-error");
+    expect(alert).toHaveTextContent(/asociar el estudio a un paciente/i);
+    expect(patientSelect).toHaveAttribute("aria-invalid", "true");
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("impide analizar sin localización lobar anatómica", async () => {
+    mocks.session = { access_token: "token" };
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "http://api.test");
+    const fetchMock = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: () =>
+        Promise.resolve({
+          message: "ok",
+          dicom_id: "dicom-1",
+          user_id: "u1",
+          filename: "estudio.dcm",
+          file_type: "dicom",
+          storage_path: "x",
+          modality: "CT",
+          study_date: null,
+          patient_id_dicom: null,
+        }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<UploadDicomPage />);
+    await screen.findByRole("option", { name: "Luchito (PAC-001)" });
+    fireEvent.change(screen.getByLabelText(/Paciente asociado/), { target: { value: "pat-1" } });
+    chooseFile("estudio.dcm");
+    fireEvent.click(screen.getByRole("button", { name: "Subir DICOM" }));
+
+    const analyzeBtn = await screen.findByRole("button", { name: "Analizar con IA" });
+    fireEvent.click(analyzeBtn);
+
+    const lobarSelect = screen.getByLabelText(/Localización lobar anatómica/);
+    expect(screen.getByRole("alert")).toHaveTextContent(/localización lobar/i);
+    expect(lobarSelect).toHaveAttribute("aria-invalid", "true");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });
 
 const BLIND_NOTICE =
@@ -77,9 +148,13 @@ function jsonResponse(body: unknown) {
 // Sube un archivo y lo analiza con respuestas simuladas del backend.
 async function uploadAndAnalyze() {
   render(<UploadDicomPage />);
+  await screen.findByRole("option", { name: "Luchito (PAC-001)" });
+  fireEvent.change(screen.getByLabelText(/Paciente asociado/), { target: { value: "pat-1" } });
   chooseFile("estudio.dcm");
   fireEvent.click(screen.getByRole("button", { name: "Subir DICOM" }));
-  fireEvent.click(await screen.findByRole("button", { name: "Analizar con IA" }));
+  const lobarSelect = await screen.findByLabelText(/Localización lobar anatómica/);
+  fireEvent.change(lobarSelect, { target: { value: "lsd" } });
+  fireEvent.click(screen.getByRole("button", { name: "Analizar con IA" }));
 }
 
 describe("UploadDicomPage: lectura ciega", () => {

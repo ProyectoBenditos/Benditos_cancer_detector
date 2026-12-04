@@ -6,6 +6,8 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 const mocks = vi.hoisted(() => ({
   getUser: vi.fn(),
   insert: vi.fn(),
+  selectSingle: vi.fn(),
+  updateEq: vi.fn(),
 }));
 
 vi.mock("@/utils/supabase/server", () => ({
@@ -13,11 +15,23 @@ vi.mock("@/utils/supabase/server", () => ({
     auth: { getUser: mocks.getUser },
     from: vi.fn(() => ({
       insert: mocks.insert,
+      select: () => ({
+        eq: () => ({
+          eq: () => ({
+            single: mocks.selectSingle,
+          }),
+        }),
+      }),
+      update: (payload: unknown) => ({
+        eq: () => ({
+          eq: () => mocks.updateEq(payload),
+        }),
+      }),
     })),
   }),
 }));
 
-import { createPatientAction } from "./actions";
+import { createPatientAction, updatePatientFollowupAction } from "./actions";
 
 function makeFormData(fields: Record<string, string>): FormData {
   const fd = new FormData();
@@ -59,9 +73,41 @@ describe("createPatientAction — validación pura", () => {
     } catch (e) {
       thrown = e;
     }
-    // El mock de redirect puede no lanzar o puede retornar undefined — en ambos casos no debe haber error de validación
-    // Si llegamos aquí sin error, también es válido
     const result = (thrown ?? { error: undefined }) as { error?: string };
     expect(result.error).toBeUndefined();
+  });
+});
+
+describe("updatePatientFollowupAction", () => {
+  const PATIENT_UUID = "11111111-2222-4333-8444-555555555555";
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "user-abc" } } });
+    mocks.selectSingle.mockResolvedValue({
+      data: { notes: "Antecedente tabaquismo." },
+      error: null,
+    });
+    mocks.updateEq.mockResolvedValue({ error: null });
+  });
+
+  it("rechaza UUID o fecha inválida", async () => {
+    expect(await updatePatientFollowupAction("bad-id", 3, "2027-03-04")).toEqual({
+      ok: false,
+      error: "Paciente no válido.",
+    });
+    expect(await updatePatientFollowupAction(PATIENT_UUID, 3, "04/03/2027")).toEqual({
+      ok: false,
+      error: "Formato de fecha no válido (YYYY-MM-DD).",
+    });
+  });
+
+  it("persiste intervalo y fecha preservando notas clínicas previas", async () => {
+    const res = await updatePatientFollowupAction(PATIENT_UUID, 3, "2027-03-04");
+    expect(res).toEqual({ ok: true });
+    expect(mocks.updateEq).toHaveBeenCalledTimes(1);
+    const payload = mocks.updateEq.mock.calls[0][0] as { notes: string };
+    expect(payload.notes).toContain("Antecedente tabaquismo.");
+    expect(payload.notes).toContain('[FOLLOWUP:{"interval_months":3,"next_at":"2027-03-04"}]');
   });
 });
