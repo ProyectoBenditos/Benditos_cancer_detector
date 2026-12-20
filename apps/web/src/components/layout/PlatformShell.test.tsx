@@ -3,7 +3,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 
 import { PlatformShell } from "./PlatformShell";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/platform" }));
+const navigation = vi.hoisted(() => ({ pathname: "/platform" }));
+vi.mock("next/navigation", () => ({ usePathname: () => navigation.pathname }));
 vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element
   default: (props: { src: string; alt: string }) => <img src={props.src} alt={props.alt} />,
@@ -23,9 +24,17 @@ function renderShell() {
 
 afterEach(() => {
   document.body.style.overflow = "";
+  navigation.pathname = "/platform";
 });
 
-describe("PlatformShell — menú en móvil", () => {
+describe("PlatformShell", () => {
+  it("marca solo el historial como activo al consultar un estudio", () => {
+    navigation.pathname = "/platform/uploads/estudio-de-prueba";
+    renderShell();
+    expect(screen.getByRole("link", { name: "Historial DICOM" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Subir DICOM" })).not.toHaveAttribute("aria-current");
+  });
+
   it("arranca cerrado", () => {
     const { toggle, menu } = renderShell();
     expect(toggle).toHaveAttribute("aria-expanded", "false");

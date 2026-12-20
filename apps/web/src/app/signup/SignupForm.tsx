@@ -28,7 +28,7 @@ export function SignupForm() {
           type="text"
           required
           autoComplete="name"
-          className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 outline-none focus:border-brand-primary focus-visible:ring-2 focus-visible:ring-brand-primary transition-all text-slate-700"
+          className="form-field"
           placeholder="Dr. Juan Pérez García"
         />
       </div>
@@ -43,7 +43,7 @@ export function SignupForm() {
           type="email"
           required
           autoComplete="email"
-          className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 outline-none focus:border-brand-primary focus-visible:ring-2 focus-visible:ring-brand-primary transition-all text-slate-700"
+          className="form-field"
           placeholder="medico@hospital.edu.co"
         />
       </div>
@@ -57,7 +57,7 @@ export function SignupForm() {
           name="cedula_profesional"
           type="text"
           required
-          className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 outline-none focus:border-brand-primary focus-visible:ring-2 focus-visible:ring-brand-primary transition-all text-slate-700"
+          className="form-field"
           placeholder="12345678"
         />
       </div>
@@ -72,7 +72,7 @@ export function SignupForm() {
             name="especialidad"
             type="text"
             required
-            className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 outline-none focus:border-brand-primary focus-visible:ring-2 focus-visible:ring-brand-primary transition-all text-slate-700"
+            className="form-field"
             placeholder="Neumología"
           />
         </div>
@@ -85,7 +85,7 @@ export function SignupForm() {
             name="institucion"
             type="text"
             required
-            className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 outline-none focus:border-brand-primary focus-visible:ring-2 focus-visible:ring-brand-primary transition-all text-slate-700"
+            className="form-field"
             placeholder="Hospital Universitario"
           />
         </div>
@@ -102,7 +102,7 @@ export function SignupForm() {
           required
           minLength={8}
           autoComplete="new-password"
-          className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 outline-none focus:border-brand-primary focus-visible:ring-2 focus-visible:ring-brand-primary transition-all text-slate-700"
+          className="form-field"
           placeholder="••••••••"
         />
       </div>
@@ -118,7 +118,7 @@ export function SignupForm() {
           required
           minLength={8}
           autoComplete="new-password"
-          className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 outline-none focus:border-brand-primary focus-visible:ring-2 focus-visible:ring-brand-primary transition-all text-slate-700"
+          className="form-field"
           placeholder="••••••••"
         />
       </div>

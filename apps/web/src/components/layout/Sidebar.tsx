@@ -1,15 +1,48 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { LayoutDashboard, Users, Bell, Cpu, FileText, Settings, Upload, FileStack, ShieldCheck, Layers, X } from "lucide-react";
+import {
+  Bell, Cpu, FileStack, FileText, Layers, LayoutDashboard, Settings, ShieldCheck, Upload, Users, X,
+} from "lucide-react";
 import { usePathname } from "next/navigation";
+
+const navigation = [
+  {
+    label: "Espacio clínico",
+    items: [
+      { href: "/platform", label: "Dashboard general", icon: LayoutDashboard },
+      { href: "/platform/pacientes", label: "Pacientes", icon: Users },
+      { href: "/platform/alertas", label: "Centro de alertas", icon: Bell },
+    ],
+  },
+  {
+    label: "Estudios",
+    items: [
+      { href: "/platform/upload", label: "Subir DICOM", icon: Upload },
+      { href: "/platform/uploads", label: "Historial DICOM", icon: FileStack },
+      { href: "/platform/analyze/batch", label: "Análisis por lote", icon: Layers },
+      { href: "/platform/reportes", label: "Reportes", icon: FileText },
+    ],
+  },
+  {
+    label: "Sistema",
+    items: [
+      { href: "/platform/modelo", label: "Detalles del sistema", icon: Cpu },
+      { href: "/platform/ajustes", label: "Ajustes", icon: Settings },
+    ],
+  },
+];
+
+const adminNavigation = {
+  label: "Administración",
+  items: [{ href: "/platform/admin/medicos", label: "Médicos", icon: ShieldCheck }],
+};
 
 interface SidebarProps {
   id: string;
   userRole?: string;
-  /** Solo aplica en pantallas angostas; en escritorio (lg) el menú está siempre visible. */
   open: boolean;
   onClose: () => void;
   onNavigate: () => void;
@@ -18,168 +51,73 @@ interface SidebarProps {
 export function Sidebar({ id, userRole, open, onClose, onNavigate }: SidebarProps) {
   const pathname = usePathname();
   const closeRef = useRef<HTMLButtonElement>(null);
+  const groups = userRole === "admin" ? [...navigation, adminNavigation] : navigation;
 
   useEffect(() => {
     if (open) closeRef.current?.focus();
   }, [open]);
 
-  const isActive = (path: string) => {
-    if (path === "/platform" && pathname === "/platform") return true;
-    if (path !== "/platform" && pathname?.startsWith(path)) return true;
-    return false;
-  };
-
-  const linkBase =
-    "flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-sidebar";
-  const linkActive = "bg-white/15 text-white shadow-sm";
-  const linkInactive = "hover:bg-white/10 hover:text-white";
-
   return (
-    // Cerrado en móvil queda fuera de pantalla e `invisible`: así tampoco entra
-    // en el orden de tabulación ni lo leen los lectores de pantalla.
     <aside
       id={id}
       aria-label="Menú lateral"
       data-open={open}
-      className={`fixed inset-y-0 left-0 z-40 flex h-dvh w-64 max-w-[85vw] flex-col border-r border-white/10 bg-brand-sidebar text-slate-300 transition-[transform,visibility] duration-200 ease-out motion-reduce:transition-none lg:visible lg:translate-x-0 lg:shadow-none ${
+      className={`platform-sidebar fixed inset-y-0 left-0 z-40 flex h-dvh w-[var(--sidebar-panel-width,15rem)] max-w-[85vw] flex-col border-r border-slate-200/80 bg-white transition-[transform,visibility,width,box-shadow] duration-200 ease-out motion-reduce:transition-none sidebar-desktop:visible sidebar-desktop:translate-x-0 ${
         open ? "visible translate-x-0 shadow-2xl" : "invisible -translate-x-full"
       }`}
     >
-      <div className="px-6 py-5 border-b border-white/10 flex items-center gap-3">
-        <Image
-          src="/images/brand/logo-osp-icon-dark.png"
-          alt=""
-          width={44}
-          height={44}
-          priority
-          className="object-contain shrink-0"
-        />
-        <span className="text-2xl font-bold tracking-tight text-brand-wordmark">OncoScan</span>
+      <div className="flex h-16 shrink-0 items-center gap-2 border-b border-slate-200/80 px-3 sidebar-desktop:h-14">
+        <Link
+          href="/platform"
+          onClick={onNavigate}
+          className="flex min-w-0 items-center gap-2 rounded-lg px-1.5 py-1 focus-visible:outline-2 focus-visible:outline-brand-primary sidebar-desktop:px-1.25"
+        >
+          <Image src="/images/brand/logo-isotype.png" alt="" width={32} height={32} className="size-8 shrink-0 object-contain" />
+          <span className="sidebar-label truncate text-lg font-bold tracking-tight text-brand-primary">OncoScan</span>
+        </Link>
         <button
           ref={closeRef}
           type="button"
           onClick={onClose}
           aria-label="Cerrar menú"
-          className="ml-auto -mr-2 flex h-10 w-10 items-center justify-center rounded-lg text-slate-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white cursor-pointer lg:hidden"
+          className="ml-auto flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-brand-primary sidebar-desktop:hidden"
         >
-          <X className="h-5 w-5" aria-hidden="true" />
+          <X className="size-5" aria-hidden="true" />
         </button>
       </div>
 
-      {/* Elegir una sección cierra el menú en móvil. */}
-      <nav
-        aria-label="Navegación principal"
-        className="flex-1 py-6 px-3 space-y-1 overflow-y-auto overscroll-contain"
-        onClick={(e) => {
-          if ((e.target as HTMLElement).closest("a")) onNavigate();
-        }}
-      >
-        <p className="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
-          Clínico Real (Activo)
-        </p>
+      <nav aria-label="Navegación principal" className="flex-1 overflow-y-auto overscroll-contain px-3 py-3">
+        {groups.map(({ label, items }) => (
+          <div key={label} className="border-b border-slate-100 py-3 first:pt-0 last:border-b-0">
+            <p className="mb-1.5 px-2.5 text-xs font-medium text-slate-500 sidebar-desktop:hidden">{label}</p>
+            <ul className="space-y-0.5">
+              {items.map(({ href, label: itemLabel, icon: Icon }) => {
+                const active = pathname === href || (href !== "/platform" && pathname?.startsWith(`${href}/`));
 
-        <Link
-          href="/platform"
-          className={`${linkBase} ${isActive("/platform") && pathname === "/platform" ? linkActive : linkInactive}`}
-        >
-          <LayoutDashboard className="w-5 h-5" aria-hidden="true" />
-          Dashboard General
-        </Link>
-
-        <Link
-          href="/platform/pacientes"
-          className={`${linkBase} ${isActive("/platform/pacientes") ? linkActive : linkInactive}`}
-        >
-          <Users className="w-5 h-5" aria-hidden="true" />
-          Pacientes Registrados
-        </Link>
-
-        <Link
-          href="/platform/upload"
-          className={`${linkBase} ${isActive("/platform/upload") ? linkActive : linkInactive}`}
-        >
-          <Upload className="w-5 h-5" aria-hidden="true" />
-          Subir DICOM
-        </Link>
-
-        <Link
-          href="/platform/uploads"
-          className={`${linkBase} ${isActive("/platform/uploads") ? linkActive : linkInactive}`}
-        >
-          <FileStack className="w-5 h-5" aria-hidden="true" />
-          Historial DICOM
-        </Link>
-
-        <Link
-          href="/platform/alertas"
-          className={`${linkBase} ${isActive("/platform/alertas") ? linkActive : linkInactive}`}
-        >
-          <Bell className="w-5 h-5 text-brand-danger" aria-hidden="true" />
-          Centro de Alertas
-        </Link>
-
-        <Link
-          href="/platform/modelo"
-          className={`${linkBase} ${isActive("/platform/modelo") ? linkActive : linkInactive}`}
-        >
-          <Cpu className="w-5 h-5" aria-hidden="true" />
-          Detalles del sistema
-        </Link>
-
-        <Link
-          href="/platform/analyze/batch"
-          className={`${linkBase} ${isActive("/platform/analyze/batch") ? linkActive : linkInactive}`}
-        >
-          <Layers className="w-5 h-5" aria-hidden="true" />
-          Análisis por Lote
-        </Link>
-
-        {userRole === "admin" && (
-          <>
-            <div className="my-6 border-t border-white/10"></div>
-            <p className="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
-              Administración
-            </p>
-            <Link
-              href="/platform/admin/medicos"
-              className={`${linkBase} ${isActive("/platform/admin/medicos") ? linkActive : linkInactive}`}
-            >
-              <ShieldCheck className="w-5 h-5" aria-hidden="true" />
-              Médicos
-            </Link>
-          </>
-        )}
-
-        <div className="my-6 border-t border-white/10"></div>
-
-        <p className="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
-          Sistema
-        </p>
-
-        <Link
-          href="/platform/reportes"
-          className={`${linkBase} ${isActive("/platform/reportes") ? linkActive : linkInactive}`}
-        >
-          <FileText className="w-5 h-5" aria-hidden="true" />
-          Exportar Reportes
-        </Link>
-
-        <Link
-          href="/platform/ajustes"
-          className={`${linkBase} ${isActive("/platform/ajustes") ? linkActive : linkInactive}`}
-        >
-          <Settings className="w-5 h-5" aria-hidden="true" />
-          Ajustes
-        </Link>
+                return (
+                  <li key={href}>
+                    <Link
+                      href={href}
+                      onClick={onNavigate}
+                      aria-current={active ? "page" : undefined}
+                      className={`flex min-h-11 min-w-0 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand-primary sidebar-desktop:min-h-9 sidebar-desktop:px-3.5 ${
+                        active ? "bg-[#e9f0f7] text-brand-primary" : "text-slate-600 hover:bg-slate-100 hover:text-brand-primary"
+                      }`}
+                    >
+                      <Icon className="size-4 shrink-0" aria-hidden="true" />
+                      <span className="sidebar-label truncate">{itemLabel}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
       </nav>
 
-      <div className="p-4 border-t border-white/10 bg-black/20">
-        <div className="flex items-center justify-between">
-          <span className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">
-            OncoScan MVP v1.0
-          </span>
-          <span className="w-2 h-2 rounded-full bg-emerald-500 mr-1 animate-pulse" aria-hidden="true"></span>
-        </div>
+      <div className="flex shrink-0 items-center gap-2.5 border-t border-slate-100 px-5 py-4 text-xs text-slate-500 sidebar-desktop:px-6.5">
+        <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+        <span className="sidebar-label truncate">Uso académico controlado</span>
       </div>
     </aside>
   );

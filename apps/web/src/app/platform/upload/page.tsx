@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { Card, CardContent } from "@/components/ui/Card";
+import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { AlertBanner } from "@/components/ui/AlertBanner";
 import { toast } from "sonner";
@@ -25,7 +25,7 @@ import {
 import { uploadAccept, uploadFormatsLabel, validateUploadFile } from "@/lib/uploadFile";
 import { pixelGeometryFrom } from "@/lib/pixelGeometry";
 import { useBlindReadingPreference } from "@/lib/useBlindReadingPreference";
-import { EyeOff, GitBranch, Lock } from "lucide-react";
+import { EyeOff, GitBranch, Lock, Upload } from "lucide-react";
 
 type UploadResponse = {
     message: string;
@@ -468,12 +468,21 @@ function UploadDicomContent() {
 
             {/* PASO 1: Upload */}
             <Card>
-                <CardContent className="p-8">
+                <CardHeader className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-brand-primary">
+                        <Upload className="h-5 w-5" aria-hidden="true" />
+                    </div>
+                    <div>
+                        <h2 className="text-sm font-semibold text-slate-800">Información del estudio</h2>
+                        <p className="mt-0.5 text-xs text-slate-500">Asocia un paciente y selecciona el archivo que deseas cargar.</p>
+                    </div>
+                </CardHeader>
+                <CardContent className="p-5 sm:p-8">
                     <form onSubmit={handleUpload} noValidate className="space-y-6">
 
                         {/* Paciente asociado (OBLIGATORIO) */}
                         <div>
-                            <div className="mb-2 flex items-center justify-between gap-2">
+                            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                                 <label htmlFor="upload-patient" className="text-sm font-medium text-slate-700">
                                     Paciente asociado{" "}
                                     <span className="text-brand-danger font-bold" aria-hidden="true">*</span>
@@ -502,7 +511,7 @@ function UploadDicomContent() {
                                     setPatientId(e.target.value);
                                     if (e.target.value) setPatientError(null);
                                 }}
-                                className={`block w-full rounded-xl border bg-slate-50 px-4 py-3 text-sm text-slate-700 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary outline-none transition-all disabled:bg-slate-100 disabled:text-slate-600 ${
+                                className={`form-field disabled:bg-slate-100 disabled:text-slate-600 ${
                                     patientError ? "border-brand-danger ring-1 ring-brand-danger/30" : "border-slate-300"
                                 }`}
                             >
@@ -539,7 +548,7 @@ function UploadDicomContent() {
                                     value={caseRef}
                                     onChange={(e) => setCaseRef(e.target.value)}
                                     placeholder="Ej: Control-3M, Caso-001..."
-                                    className="block w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-700 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary outline-none transition-all"
+                                    className="form-field"
                                 />
                                 <p className="text-xs text-slate-400 mt-1">
                                     Referencia interna para identificar el control en el expediente.
@@ -556,7 +565,7 @@ function UploadDicomContent() {
                                     value={studyDate}
                                     disabled={!!successData}
                                     onChange={(e) => setStudyDate(e.target.value)}
-                                    className="block w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-700 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary outline-none transition-all disabled:bg-slate-100"
+                                    className="form-field disabled:bg-slate-100"
                                 />
                                 <p className="text-xs text-slate-400 mt-1">
                                     Por defecto hoy; ajústala si cargas una TAC de otra fecha.
@@ -587,7 +596,7 @@ function UploadDicomContent() {
                                     setFileError(invalid);
                                     if (invalid) toast.error(invalid);
                                 }}
-                                className="block w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-700 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-brand-primary/10 file:text-brand-primary hover:file:bg-brand-primary/20 transition-all font-medium focus:border-brand-primary focus:ring-1 focus:ring-brand-primary outline-none"
+                                className="block w-full min-w-0 cursor-pointer rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/80 p-4 text-sm text-slate-500 outline-none transition-colors file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-brand-primary file:px-4 file:py-2.5 file:text-sm file:font-semibold file:text-white hover:border-brand-primary/40 hover:file:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary sm:p-6"
                             />
                             {fileError && (
                                 <p id="upload-file-error" role="alert" className="mt-2 text-sm font-medium text-brand-danger">
@@ -661,7 +670,7 @@ function UploadDicomContent() {
             {/* PASO 2: Formulario features clínicas y localización lobar */}
             {successData && !analysisResult && (
                 <Card className="mt-6">
-                    <CardContent className="p-8">
+                    <CardContent className="p-5 sm:p-8">
                         <h2 className="text-lg font-bold text-slate-800 mb-1">
                             Parámetros radiológicos
                         </h2>
@@ -689,7 +698,7 @@ function UploadDicomContent() {
                                     setLobarLocation(e.target.value);
                                     if (e.target.value) setLobarError(null);
                                 }}
-                                className={`block w-full rounded-xl border bg-slate-50 px-4 py-3 text-sm text-slate-700 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary outline-none transition-all font-medium disabled:bg-slate-100 disabled:text-slate-600 ${
+                                className={`form-field font-medium disabled:bg-slate-100 disabled:text-slate-600 ${
                                     lobarError ? "border-brand-danger ring-1 ring-brand-danger/30" : "border-slate-300"
                                 }`}
                             >
@@ -777,7 +786,7 @@ function UploadDicomContent() {
             {/* PASO 3 con lectura ciega: sin resultado, visor ni valoración; la lectura se hace en el estudio. */}
             {analysisResult && blindReading === true && (
                 <Card className="mt-6">
-                    <CardContent className="p-8">
+                    <CardContent className="p-5 sm:p-8">
                         <div className="flex items-start gap-3">
                             <EyeOff className="mt-0.5 h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
                             <p className="text-sm text-slate-700">
@@ -810,7 +819,7 @@ function UploadDicomContent() {
             {/* PASO 3: Resultado */}
             {analysisResult && blindReading === false && (
                 <Card className="mt-6">
-                    <CardContent className="p-8">
+                    <CardContent className="p-5 sm:p-8">
                         <h2 className="text-lg font-bold text-slate-800 mb-6">
                             Resultado del análisis IA
                         </h2>

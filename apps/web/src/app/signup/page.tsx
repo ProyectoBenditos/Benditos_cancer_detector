@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { AlertBanner } from "@/components/ui/AlertBanner";
+import { Card } from "@/components/ui/Card";
 import { SignupForm } from "./SignupForm";
 
 export default function SignupPage({
@@ -9,12 +10,13 @@ export default function SignupPage({
   searchParams: Promise<{ ok?: string }>;
 }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-brand-sidebar px-6 py-12">
-      <div className="w-full max-w-lg rounded-2xl bg-white p-10 shadow-2xl">
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-brand-bg px-5 py-8 sm:py-12">
+      <Link href="/" className="rounded-lg text-sm font-medium text-slate-500 underline-offset-4 hover:text-brand-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-primary">← Volver al inicio</Link>
+      <Card className="w-full max-w-lg p-6 sm:p-10">
         <div className="mb-8 text-center flex flex-col items-center">
           <Image
             src="/images/brand/logo-oncascan.png"
-            alt="OncaScan Logo"
+            alt="OncoScan"
             width={200}
             height={50}
             style={{ width: "auto", height: "2.5rem" }}
@@ -35,7 +37,7 @@ export default function SignupPage({
             Iniciar sesión
           </Link>
         </p>
-      </div>
+      </Card>
     </main>
   );
 }

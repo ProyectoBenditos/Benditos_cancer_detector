@@ -2,10 +2,10 @@ import { PageContainer } from "@/components/ui/PageContainer";
 
 export default function UploadsLoading() {
     return (
-        <PageContainer>
+        <PageContainer maxWidth="full">
             <div className="mb-8">
-                <div className="h-7 w-72 bg-slate-200 rounded mb-2 animate-pulse" />
-                <div className="h-4 w-96 bg-slate-200 rounded animate-pulse" />
+                <div className="mb-2 h-7 w-full max-w-72 rounded bg-slate-200 motion-safe:animate-pulse" />
+                <div className="h-4 w-full max-w-96 rounded bg-slate-200 motion-safe:animate-pulse" />
             </div>
             <div className="h-12 bg-slate-200 rounded-xl mb-6 animate-pulse" />
             <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">

@@ -33,7 +33,7 @@ export function StatusBadge({ status }: StatusBadgeProps) {
 
   return (
     <span
-      className={`px-2.5 py-1 rounded-full text-xs font-bold border ${styles}`}
+      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold leading-tight ${styles}`}
       aria-label={`Estado: ${status}`}
     >
       {status}

@@ -28,7 +28,7 @@ export default function NuevoPacientePage() {
       />
 
       <Card>
-        <CardContent className="p-8">
+        <CardContent className="p-5 sm:p-8">
           <form action={formAction} className="space-y-6">
             <div>
               <label htmlFor="external_id" className="mb-1.5 block text-sm font-medium text-slate-700">
@@ -40,7 +40,7 @@ export default function NuevoPacientePage() {
                 type="text"
                 required
                 maxLength={100}
-                className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 outline-none focus:border-brand-primary focus-visible:ring-2 focus-visible:ring-brand-primary transition-all text-slate-700"
+                className="form-field"
                 placeholder="Ej: CT-001, PAC-2026-001"
               />
               <p className="text-xs text-slate-400 mt-1">
@@ -57,7 +57,7 @@ export default function NuevoPacientePage() {
                 name="display_alias"
                 type="text"
                 maxLength={200}
-                className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 outline-none focus:border-brand-primary focus-visible:ring-2 focus-visible:ring-brand-primary transition-all text-slate-700"
+                className="form-field"
                 placeholder="Ej: Paciente Tórax Estudio 2026"
               />
             </div>
@@ -71,7 +71,7 @@ export default function NuevoPacientePage() {
                 name="notes"
                 rows={3}
                 maxLength={1000}
-                className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 outline-none focus:border-brand-primary focus-visible:ring-2 focus-visible:ring-brand-primary transition-all text-slate-700 resize-none"
+                className="form-field resize-none"
                 placeholder="Notas adicionales sobre el caso..."
               />
             </div>

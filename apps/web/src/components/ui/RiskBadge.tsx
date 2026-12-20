@@ -40,7 +40,7 @@ export function RiskBadge({ level }: RiskBadgeProps) {
 
   return (
     <span
-      className={`px-2.5 py-1 rounded-md text-xs font-bold border ${style.classes}`}
+      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-bold leading-tight ${style.classes}`}
       aria-label={style.label}
     >
       {level}

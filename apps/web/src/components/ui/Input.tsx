@@ -22,10 +22,10 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           ref={ref}
           aria-invalid={error ? true : undefined}
           aria-describedby={errorId}
-          className={`w-full rounded-xl border bg-slate-50 px-4 py-3 text-sm text-slate-700 outline-none transition-all placeholder:text-slate-400 focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-1 focus:border-brand-primary ${
+          className={`form-field ${
             error
               ? "border-slate-400 focus:border-slate-500 focus-visible:ring-slate-400"
-              : "border-slate-300"
+              : ""
           } ${className}`}
           {...props}
         />

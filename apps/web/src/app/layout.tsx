@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Geist_Mono } from "next/font/google";
 
 export const metadata: Metadata = {
-  title: "OncaScan Platform",
+  title: "OncoScan | Plataforma de apoyo clínico",
   description: "Sistema inteligente de apoyo a la detección temprana de cáncer de pulmón",
 };
 import { Toaster } from "sonner";

@@ -3,27 +3,23 @@ import { PageContainer } from "@/components/ui/PageContainer";
 export default function DashboardLoading() {
     return (
         <PageContainer>
-            <div className="bg-slate-200 rounded-2xl h-32 mb-8 animate-pulse" />
-            <div className="space-y-8">
+            <div className="mb-7 space-y-3 border-b border-slate-200/80 pb-6 motion-safe:animate-pulse" aria-hidden="true">
+                <div className="h-7 w-44 rounded bg-slate-200" />
+                <div className="h-4 w-full max-w-xl rounded bg-slate-200" />
+                <div className="h-9 w-full max-w-xs rounded-lg bg-slate-200" />
+            </div>
+            <div className="space-y-8 motion-safe:animate-pulse" aria-hidden="true">
                 <div>
-                    <div className="h-3 w-40 bg-slate-200 rounded mb-4 animate-pulse" />
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="mb-4 h-3 w-40 rounded bg-slate-200" />
+                    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
                         {[0, 1, 2, 3].map((i) => (
-                            <div key={i} className="bg-white border border-slate-200 rounded-2xl p-5 h-32 animate-pulse" />
+                            <div key={i} className="h-28 rounded-2xl border border-slate-200 bg-white" />
                         ))}
                     </div>
                 </div>
                 <div>
-                    <div className="h-3 w-40 bg-slate-200 rounded mb-4 animate-pulse" />
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        {[0, 1, 2].map((i) => (
-                            <div key={i} className="bg-slate-200 rounded-2xl h-32 animate-pulse" />
-                        ))}
-                    </div>
-                </div>
-                <div>
-                    <div className="h-3 w-40 bg-slate-200 rounded mb-4 animate-pulse" />
-                    <div className="bg-white border border-slate-200 rounded-2xl h-64 animate-pulse" />
+                    <div className="mb-4 h-3 w-40 rounded bg-slate-200" />
+                    <div className="h-56 rounded-2xl border border-slate-200 bg-white" />
                 </div>
             </div>
         </PageContainer>

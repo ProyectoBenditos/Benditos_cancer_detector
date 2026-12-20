@@ -88,7 +88,7 @@ export function HeroDemoViewer() {
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
         
         {/* Selector de los 3 Modos: Cortina, Parpadeo, Lado a Lado */}
-        <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1">
+        <div className="inline-flex max-w-full flex-wrap rounded-lg border border-slate-200 bg-slate-50 p-1">
           <button
             type="button"
             onClick={() => setMode("curtain")}
@@ -302,7 +302,7 @@ export function HeroDemoViewer() {
 
       {/* Telemetría clínica estructurada sin desbordamientos */}
       <div className="mt-3.5 pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <span className="px-2.5 py-1 rounded-md text-xs font-bold border bg-brand-danger/10 text-brand-danger border-brand-danger/20">
             RIESGO ALTO
           </span>

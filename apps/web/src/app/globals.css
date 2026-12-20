@@ -4,6 +4,40 @@
    del visor lleva data-fullscreen="true". Es la única zona con tema oscuro,
    como en una estación de lectura radiológica. */
 @custom-variant viewer-full (&:where([data-fullscreen="true"], [data-fullscreen="true"] *));
+@custom-variant sidebar-desktop {
+  @media (width >= 64rem) and (any-hover: hover) {
+    @slot;
+  }
+}
+
+@layer components {
+  @media (width >= 64rem) and (any-hover: hover) {
+    .platform-sidebar {
+      --sidebar-panel-width: var(--sidebar-width);
+      box-shadow: none;
+
+      .sidebar-label {
+        opacity: 0;
+        transition: opacity 150ms;
+      }
+
+      &:is(:hover, :has(:focus-visible)) {
+        --sidebar-panel-width: 14rem;
+        box-shadow: 8px 0 24px -12px rgb(1 38 65 / 0.25);
+
+        .sidebar-label {
+          opacity: 1;
+        }
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .platform-sidebar .sidebar-label {
+      transition: none;
+    }
+  }
+}
 
 :root {
   /* Forzamos light mode en toda la plataforma clínica.
@@ -13,7 +47,7 @@
   color-scheme: light;
 
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #1e293b;
 
   /* OncoScan Design System Tokens — Deep Space Blue + Raspberry Red */
   --color-brand-primary: #012641;
@@ -21,11 +55,12 @@
   --color-brand-danger: #D4004F;
   --color-brand-danger-hover: #c4004a;
   --color-brand-sidebar: #012641;
-  --color-brand-bg: #f8f9fa;
+  --color-brand-bg: #f3f6fa;
   --color-brand-surface: #ffffff;
   /* Wordmark "OncoScan" sobre el sidebar. No es color de alerta: el rojo
      del logo (#911D32) no alcanza contraste sobre #012641, este sí (3.5:1, AA texto grande). */
   --color-brand-wordmark: #EE005A;
+  --shadow-panel: 0 2px 4px -2px rgb(1 38 65 / 0.04), 0 8px 24px -16px rgb(1 38 65 / 0.14);
 }
 
 @theme inline {
@@ -42,16 +77,60 @@
   --color-brand-bg: var(--color-brand-bg);
   --color-brand-surface: var(--color-brand-surface);
   --color-brand-wordmark: var(--color-brand-wordmark);
+  --shadow-panel: var(--shadow-panel);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-inter), Arial, Helvetica, sans-serif;
+  line-height: 1.6;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: #dbe9f2;
+  color: #012641;
 }
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 6rem;
+}
+
+@utility form-field {
+  @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-base text-slate-700 shadow-xs outline-none placeholder:text-slate-400;
+  transition: border-color 150ms, box-shadow 150ms;
+
+  &:hover:not(:disabled) {
+    border-color: #cbd5e1;
+  }
+
+  &:focus-visible {
+    border-color: var(--color-brand-primary);
+    outline: 2px solid var(--color-brand-primary);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    background-color: #f8fafc;
+    color: #64748b;
+  }
+
+  @media (width >= 40rem) {
+    font-size: 0.875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .form-field {
+    transition: none;
+  }
 }
 
 @media print {

@@ -121,11 +121,11 @@ export function PatientCard({ patient, summary }: PatientCardProps) {
         : "Sin estudios";
 
     return (
-        <article className="group relative flex flex-col justify-between rounded-2xl border border-slate-200 bg-brand-surface p-5 shadow-sm transition-all hover:border-brand-primary/35 hover:shadow-md has-[a.card-link:focus-visible]:ring-2 has-[a.card-link:focus-visible]:ring-brand-primary has-[a.card-link:focus-visible]:ring-offset-2">
+        <article className="group relative flex min-w-0 flex-col justify-between rounded-2xl border border-slate-200/80 bg-brand-surface p-5 shadow-panel transition-[border-color,box-shadow] hover:border-brand-primary/30 hover:shadow-md motion-reduce:transition-none has-[a.card-link:focus-visible]:ring-2 has-[a.card-link:focus-visible]:ring-brand-primary has-[a.card-link:focus-visible]:ring-offset-2">
             <header className="flex items-start gap-3">
                 <div
                     aria-hidden="true"
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-primary/10 text-xs font-bold text-brand-primary"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-brand-primary"
                 >
                     {initialsFrom(title)}
                 </div>
@@ -144,7 +144,7 @@ export function PatientCard({ patient, summary }: PatientCardProps) {
                 </div>
             </header>
 
-            <div className="mt-4 space-y-3">
+            <div className="mt-5 space-y-3.5">
                 {/* Riesgo más reciente + tendencia evolutiva */}
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2.5">
                     <div className="flex items-center gap-2">
@@ -214,7 +214,7 @@ export function PatientCard({ patient, summary }: PatientCardProps) {
                 </div>
             </div>
 
-            <footer className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+            <footer className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-primary group-hover:underline">
                     Ver evolución
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

@@ -163,13 +163,13 @@ export default async function PacientesPage({
                 </div>
             )}
 
-            <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="mb-6 flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-panel xl:flex-row xl:items-center xl:justify-between">
                 <search className="flex-1">
                     <form method="get" className="flex flex-wrap items-center gap-2">
                         {activeFilter !== "all" && (
                             <input type="hidden" name="filter" value={activeFilter} />
                         )}
-                        <div className="relative flex-1 min-w-[220px] max-w-sm">
+                        <div className="relative min-w-0 flex-1 basis-48 xl:max-w-sm">
                             <Search
                                 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"
                                 aria-hidden="true"
@@ -180,7 +180,7 @@ export default async function PacientesPage({
                                 aria-label="Buscar paciente por código o alias"
                                 defaultValue={displayQ}
                                 placeholder="Buscar por código o alias…"
-                                className="w-full rounded-xl border border-slate-300 bg-slate-50 pl-9 pr-4 py-2.5 text-sm text-slate-700 outline-none transition-all placeholder:text-slate-400 focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-1 focus:border-brand-primary"
+                                className="form-field py-2.5 pl-9"
                             />
                         </div>
                         <button
@@ -282,7 +282,7 @@ export default async function PacientesPage({
                     </Card>
                 )
             ) : (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                     {filteredPatients.map(({ patient, summary }) => (
                         <PatientCard
                             key={patient.id}

@@ -17,18 +17,19 @@ import {
   Box,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/Card";
+import { buttonVariants } from "@/components/ui/Button";
 import { HeroDemoViewer } from "@/components/landing/HeroDemoViewer";
 import { SourceLink } from "@/components/referencias/SourceLink";
 import { REFERENCES } from "@/lib/references";
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-brand-bg text-slate-900 selection:bg-brand-danger/20 font-sans">
+    <div className="min-h-screen bg-brand-bg font-sans text-slate-900">
 
       {/* 1. NAVBAR */}
       <nav
         aria-label="Navegación principal"
-        className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200"
+        className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/95 backdrop-blur-md"
       >
         <div className="max-w-6xl mx-auto px-6 h-18 flex items-center justify-between">
           <Link
@@ -82,7 +83,7 @@ export default function LandingPage() {
           <div>
             <Link
               href="/login"
-              className="px-5 py-2.5 bg-brand-primary hover:bg-brand-primary-hover text-white text-sm font-semibold rounded-lg shadow-2xs hover:shadow-xs transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+              className={buttonVariants({ variant: "primary" })}
             >
               Ingresar
             </Link>
@@ -92,60 +93,69 @@ export default function LandingPage() {
 
       <main>
         {/* 2. HERO SECTION */}
-        <header className="relative px-6 pt-12 pb-20 md:pt-16 md:pb-24 border-b border-slate-200">
-          <div className="max-w-6xl mx-auto flex flex-col items-center text-center">
-            
-            <div className="mb-5 inline-flex items-center rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs">
-              <BriefcaseMedical className="w-3.5 h-3.5 mr-2 text-brand-danger" aria-hidden="true" />
-              Proyecto de Investigación Académica
+        <header className="relative border-b border-slate-200/80 bg-white px-6 py-12 sm:py-16 lg:py-20">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-12">
+            <div className="flex min-w-0 flex-col items-start">
+              <div className="mb-6 inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600">
+                <BriefcaseMedical className="mr-2 h-3.5 w-3.5 text-brand-primary" aria-hidden="true" />
+                Proyecto de Investigación Académica
+              </div>
+
+              <h1 className="mb-6 max-w-2xl text-4xl font-bold leading-[1.12] tracking-tight text-brand-primary sm:text-5xl">
+                Inteligencia Artificial para la{" "}
+                <span className="text-slate-500">
+                  Estratificación de Riesgo
+                </span>{" "}
+                en Nódulos Pulmonares
+              </h1>
+
+              <p className="mb-7 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
+                Herramienta de soporte a la decisión clínica que procesa tomografías computarizadas de tórax y variables morfológicas estructuradas para asistir en la clasificación y evaluación de nódulos pulmonares sospechosos.
+              </p>
+
+              <div className="mb-4 flex flex-wrap items-center gap-3">
+                <Link
+                  href="/login"
+                  className={buttonVariants({ variant: "primary" })}
+                >
+                  Acceder a la Plataforma <ArrowRight className="ml-2 w-4 h-4" aria-hidden="true" />
+                </Link>
+                <a
+                  href="#about"
+                  className={buttonVariants({ variant: "secondary" })}
+                >
+                  Conoce más
+                </a>
+              </div>
+              <div className="mb-7">
+                <Link
+                  href="/demo/pulmon-3d"
+                  className="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-brand-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-primary"
+                >
+                  <Box className="h-4 w-4" aria-hidden="true" />
+                  Ver demostración 3D
+                </Link>
+                <p className="mt-2 text-xs text-slate-500">
+                  Demostración con una TC pública; no procesa estudios de pacientes.
+                </p>
+              </div>
+
+              <p className="max-w-xl border-l-2 border-slate-200 pl-4 text-xs leading-relaxed text-slate-500">
+                <strong className="font-semibold text-slate-700">Aviso Clínico:</strong> Esta solución es una herramienta de apoyo analítico e investigativo. No constituye un diagnóstico médico definitivo y no reemplaza el juicio clínico del especialista.
+              </p>
             </div>
-
-            <h1 className="max-w-4xl text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight text-slate-900 mb-5 leading-[1.15]">
-              Inteligencia Artificial para la{" "}
-              <span className="text-brand-danger">
-                Estratificación de Riesgo
-              </span>{" "}
-              en Nódulos Pulmonares
-            </h1>
-
-            <p className="max-w-2xl text-base sm:text-lg text-slate-600 mb-5 leading-relaxed">
-              Herramienta de soporte a la decisión clínica que procesa tomografías computarizadas de tórax y variables morfológicas estructuradas para asistir en la clasificación y evaluación de nódulos pulmonares sospechosos.
-            </p>
-
-            <p className="max-w-2xl text-xs sm:text-sm text-slate-600 mb-8 px-4 py-3 bg-white rounded-xl border border-slate-200 shadow-2xs">
-              <strong>Aviso Clínico:</strong> Esta solución es una herramienta de apoyo analítico e investigativo. No constituye un diagnóstico médico definitivo y no reemplaza el juicio clínico del especialista.
-            </p>
-
-            <div className="flex flex-wrap items-center justify-center gap-4 mb-3">
-              <Link
-                href="/login"
-                className="flex items-center px-6 py-3 bg-brand-danger hover:bg-brand-danger-hover text-white font-semibold text-sm rounded-xl shadow-xs transition active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-danger focus-visible:ring-offset-2"
-              >
-                Acceder a la Plataforma <ArrowRight className="ml-2 w-4 h-4" aria-hidden="true" />
-              </Link>
-              <a
-                href="#about"
-                className="flex items-center px-6 py-3 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm rounded-xl border border-slate-300 shadow-2xs transition"
-              >
-                Conoce más
-              </a>
-              <Link
-                href="/demo/pulmon-3d"
-                className="flex items-center px-6 py-3 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm rounded-xl border border-slate-300 shadow-2xs transition"
-              >
-                <Box className="mr-2 w-4 h-4" aria-hidden="true" />
-                Ver demostración 3D
-              </Link>
-            </div>
-            <p className="text-xs text-slate-500 mb-14">
-              Demostración con una TC pública; no procesa estudios de pacientes.
-            </p>
 
             {/* Visor Clínico Interactivo con Grad-CAM */}
-            <div className="w-full max-w-xl">
+            <div className="mx-auto w-full max-w-xl rounded-3xl border border-slate-200/80 bg-brand-bg p-2 shadow-panel sm:p-4">
+              <div className="mb-3 flex items-center justify-between gap-3 px-2 pt-1">
+                <span className="flex items-center gap-2 text-xs font-semibold text-brand-primary">
+                  <Activity className="h-4 w-4" aria-hidden="true" />
+                  Visor de tomografía
+                </span>
+                <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-500">Demostración</span>
+              </div>
               <HeroDemoViewer />
             </div>
-
           </div>
         </header>
 

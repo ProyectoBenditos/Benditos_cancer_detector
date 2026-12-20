@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
 
-const DESKTOP_QUERY = "(min-width: 1024px)"; // breakpoint lg de Tailwind
+const DESKTOP_QUERY = "(min-width: 64rem) and (any-hover: hover)";
 
 /**
  * Estructura de la plataforma: menú lateral fijo en escritorio (lg) y menú
@@ -54,7 +54,13 @@ export function PlatformShell({
   }, [menuOpen, closeMenu]);
 
   return (
-    <div className="min-h-dvh bg-brand-bg flex print:bg-white print:block">
+    <div className="flex min-h-dvh bg-brand-bg [--sidebar-width:4.25rem] print:block print:bg-white">
+      <a
+        href="#platform-content"
+        className="sr-only pointer-events-none z-50 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-brand-primary shadow-lg focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:outline-2 focus:outline-brand-primary print:hidden"
+      >
+        Saltar al contenido
+      </a>
       <div className="print:hidden">
         <Sidebar
           id={menuId}
@@ -68,22 +74,23 @@ export function PlatformShell({
             data-testid="menu-backdrop"
             aria-hidden="true"
             onClick={closeMenu}
-            className="fixed inset-0 z-30 bg-slate-950/50 lg:hidden"
+            className="fixed inset-0 z-30 bg-slate-950/50 backdrop-blur-xs sidebar-desktop:hidden"
           />
         )}
       </div>
       {/* min-w-0: sin él, el contenido ancho estira la columna y el móvil aleja el zoom de toda la página. */}
-      <div className="relative flex min-h-dvh min-w-0 flex-1 flex-col lg:ml-64 print:ml-0 print:block print:min-h-0">
+      <div className="relative flex min-h-dvh min-w-0 flex-1 flex-col sidebar-desktop:ml-[var(--sidebar-width)] print:ml-0 print:block print:min-h-0">
         <div className="sticky top-0 z-20 print:hidden">
           <Header
             userEmail={userEmail}
+            userRole={userRole}
             menuId={menuId}
             menuOpen={menuOpen}
             onMenuClick={() => setMenuOpen(true)}
             menuButtonRef={menuButtonRef}
           />
         </div>
-        <main className="w-full min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 print:p-0 print:overflow-visible">
+        <main id="platform-content" tabIndex={-1} className="w-full min-w-0 flex-1 p-4 outline-none sm:p-6 lg:p-8 xl:px-10 print:p-0 print:overflow-visible">
           {children}
         </main>
       </div>

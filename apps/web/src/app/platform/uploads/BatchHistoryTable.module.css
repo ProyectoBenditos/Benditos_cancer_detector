@@ -1,0 +1,85 @@
+.history {
+  container: history / inline-size;
+}
+
+.table {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.table :is(th, td) {
+  padding: 0.875rem 0.625rem;
+}
+
+.table th:first-child {
+  width: 19%;
+}
+
+.table th:nth-child(3) {
+  width: 13%;
+}
+
+.table td span {
+  white-space: normal;
+}
+
+.fieldLabel {
+  display: none;
+}
+
+.table .batchDetails {
+  padding: 0;
+}
+
+@container history (width < 68rem) {
+  .table,
+  .table tbody {
+    display: block;
+  }
+
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 1rem;
+    padding: 1rem;
+  }
+
+  .table td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+  }
+
+  .table td:is([data-column="file"], [data-column="action"], .batchDetails) {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+
+  .table td[data-column="action"] {
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--color-slate-200);
+  }
+
+  .fieldLabel {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: var(--color-slate-500);
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+}
+
+@container history (32rem <= width < 68rem) {
+  .table tr {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

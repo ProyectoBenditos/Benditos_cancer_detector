@@ -45,12 +45,12 @@ describe("buttonVariants helper", () => {
   it("incluye clases base, variante y tamaño para defaults", () => {
     const cls = buttonVariants();
     expect(cls).toContain("bg-brand-primary");
-    expect(cls).toContain("px-5");
+    expect(cls).toContain("lg:min-h-9");
   });
 
   it("incluye clases de la variante secondary y tamaño lg", () => {
     const cls = buttonVariants({ variant: "secondary", size: "lg" });
     expect(cls).toContain("bg-white");
-    expect(cls).toContain("px-8");
+    expect(cls).toContain("px-5");
   });
 });
