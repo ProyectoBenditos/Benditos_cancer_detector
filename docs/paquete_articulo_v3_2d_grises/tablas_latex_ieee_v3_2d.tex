@@ -1,0 +1,60 @@
+% Tablas IEEE en formato booktabs para OncoScan v3-2D Unitario
+% Generado automáticamente desde resultados_kaggle/ (coherencia auditada).
+
+\begin{table*}[t]
+\centering
+\caption{Desempeño en prueba interna LIDC-IDRI ($n=708$ cortes, $56$ pacientes; partición por paciente sin solapamiento) de OncoScan v3-2D Unitario en punto de operación Youden ajustado en validación. Intervalos de confianza al 95\% por bootstrap de paciente ($B=2000$).}
+\label{tab:v3_2d_global}
+\begin{tabular}{lccccccc}
+\toprule
+Modelo & Umbral & AUC-ROC (IC 95\%) & AUPRC & F1 & Sens. (\%) & Espec. (\%) & ECE / Brier \\
+\midrule
+v3-2D\_ConvNeXt\_seed42 & 0.59 & 0.9266 [0.8904, 0.9586] & 0.9562 & 0.8927 & 87.58 & 84.82 & 0.013 / 0.0998 \\
+v3-2D\_PeriKAN\_seed42 & 0.57 & 0.9265 [0.8883, 0.9592] & 0.9553 & 0.8916 & 87.58 & 84.44 & 0.023 / 0.0989 \\
+v3-2D\_ConvNeXt\_seed123 & 0.68 & 0.9213 [0.8864, 0.9523] & 0.9549 & 0.8789 & 84.48 & 86.38 & 0.0469 / 0.1076 \\
+v3-2D\_PeriKAN\_seed123 & 0.66 & 0.9229 [0.8876, 0.9538] & 0.9551 & 0.8817 & 85.14 & 85.99 & 0.0539 / 0.1062 \\
+v3-2D\_ConvNeXt\_seed2024 & 0.49 & 0.8884 [0.8402, 0.9323] & 0.9248 & 0.8642 & 88.91 & 70.43 & 0.0271 / 0.1254 \\
+v3-2D\_PeriKAN\_seed2024 & 0.47 & 0.8907 [0.8445, 0.9334] & 0.9282 & 0.8639 & 89.36 & 69.26 & 0.0274 / 0.1248 \\
+v3-2D\_ConvNeXt\_Ensamble3 & 0.68 & 0.9257 [0.8877, 0.9581] & 0.9558 & 0.8775 & 83.37 & 88.33 & 0.0315 / 0.1014 \\
+v3-2D\_PeriKAN\_Ensamble3 & 0.49 & 0.9276 [0.8898, 0.9596] & 0.9568 & 0.8993 & 91.13 & 79.77 & 0.0208 / 0.0998 \\
+Media $\pm$ DE ConvNeXt-2D (3 semillas) & 0.59 $\pm$ 0.10 & 0.9121 $\pm$ 0.0207 & 0.9453 $\pm$ 0.0177 & 0.8786 $\pm$ 0.0142 & 86.99 $\pm$ 2.28 & 80.54 $\pm$ 8.80 & 0.0290 $\pm$ 0.0170 / 0.1109 $\pm$ 0.0131 \\
+Media $\pm$ DE PeriKAN-2D (3 semillas) & 0.57 $\pm$ 0.10 & 0.9134 $\pm$ 0.0197 & 0.9462 $\pm$ 0.0156 & 0.8791 $\pm$ 0.0141 & 87.36 $\pm$ 2.12 & 79.90 $\pm$ 9.24 & 0.0348 $\pm$ 0.0167 / 0.1100 $\pm$ 0.0134 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table}[t]
+\centering
+\caption{Cobertura empírica y tasa de derivación no unitaria de predicción conformal en prueba ($n=708$) para \texttt{v3-2D\_PeriKAN\_Ensamble3}.}
+\label{tab:v3_2d_conformal}
+\begin{tabular}{lcccc}
+\toprule
+Modo & Objetivo & Cobertura emp. & Derivación & Vacíos \\
+\midrule
+Global & 80\% & 80.2\% & 10.2\% & 10.2\% \\
+Estrat. perinodular & 80\% & 82.6\% & 9.6\% & 7.9\% \\
+Global & 85\% & 87.1\% & 0.6\% & 0.0\% \\
+Estrat. perinodular & 85\% & 88.0\% & 10.0\% & 2.4\% \\
+Global & 90\% & 91.8\% & 13.8\% & 0.0\% \\
+Estrat. perinodular & 90\% & 91.7\% & 14.7\% & 0.1\% \\
+Global & 95\% & 96.3\% & 33.6\% & 0.0\% \\
+Estrat. perinodular & 95\% & 96.0\% & 39.7\% & 0.0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Validación externa Zero-Shot en IQ-OTH/NCCD sin reentrenamiento ni ajuste de umbral.}
+\label{tab:v3_2d_externa}
+\begin{tabular}{lcccc}
+\toprule
+Escenario externo & $n$ & AUC-ROC (IC 95\%) & Sens. (\%) & Espec. (\%) \\
+\midrule
+IQ-OTH Normal vs Anormal -- v3-2D\_ConvNeXt\_Ens3 & 1097 & 0.6464 [0.6151, 0.6789] & 33.33 & 85.1 \\
+IQ-OTH Normal vs Anormal -- v3-2D\_PeriKAN\_Ens3 & 1097 & 0.6478 [0.6168, 0.6813] & 84.14 & 28.12 \\
+IQ-OTH Normal vs Maligno -- v3-2D\_ConvNeXt\_Ens3 & 977 & 0.6737 [0.6395, 0.7062] & 35.83 & 85.1 \\
+IQ-OTH Normal vs Maligno -- v3-2D\_PeriKAN\_Ens3 & 977 & 0.6754 [0.6404, 0.7082] & 87.17 & 28.12 \\
+\bottomrule
+\end{tabular}
+\end{table}

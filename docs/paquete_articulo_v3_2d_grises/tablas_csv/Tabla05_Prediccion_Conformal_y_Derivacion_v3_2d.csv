@@ -1,0 +1,17 @@
+modelo,modo,objetivo_cobertura,cobertura_empirica_test,tasa_derivacion_no_unitario,tasa_conjuntos_vacios,q_global
+v3-2D_ConvNeXt_Ensamble3,global,0.8,0.823446,0.083333,0.083333,0.393268
+v3-2D_ConvNeXt_Ensamble3,estratificada_perinodular,0.8,0.830508,0.094633,0.073446,0.393268
+v3-2D_ConvNeXt_Ensamble3,global,0.85,0.871469,0.019774,0.0,0.522153
+v3-2D_ConvNeXt_Ensamble3,estratificada_perinodular,0.85,0.872881,0.107345,0.033898,0.522153
+v3-2D_ConvNeXt_Ensamble3,global,0.9,0.918079,0.142655,0.0,0.663846
+v3-2D_ConvNeXt_Ensamble3,estratificada_perinodular,0.9,0.913842,0.159605,0.0,0.663846
+v3-2D_ConvNeXt_Ensamble3,global,0.95,0.960452,0.323446,0.0,0.829179
+v3-2D_ConvNeXt_Ensamble3,estratificada_perinodular,0.95,0.964689,0.391243,0.0,0.829179
+v3-2D_PeriKAN_Ensamble3,global,0.8,0.80226,0.101695,0.101695,0.377739
+v3-2D_PeriKAN_Ensamble3,estratificada_perinodular,0.8,0.826271,0.096045,0.079096,0.377739
+v3-2D_PeriKAN_Ensamble3,global,0.85,0.871469,0.00565,0.0,0.501843
+v3-2D_PeriKAN_Ensamble3,estratificada_perinodular,0.85,0.879944,0.100282,0.024011,0.501843
+v3-2D_PeriKAN_Ensamble3,global,0.9,0.918079,0.138418,0.0,0.671522
+v3-2D_PeriKAN_Ensamble3,estratificada_perinodular,0.9,0.916667,0.146893,0.001412,0.671522
+v3-2D_PeriKAN_Ensamble3,global,0.95,0.963277,0.336158,0.0,0.840051
+v3-2D_PeriKAN_Ensamble3,estratificada_perinodular,0.95,0.960452,0.396893,0.0,0.840051

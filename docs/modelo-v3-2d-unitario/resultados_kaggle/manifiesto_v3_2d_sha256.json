@@ -1,0 +1,132 @@
+{
+  "fecha": "2026-12-17 22:41:29",
+  "modelo": "OncoScan v3-2D Unitario (ConvNeXt-Tiny 2D puro + PeriKAN-2D)",
+  "seeds": [
+    42,
+    123,
+    2024
+  ],
+  "torch": "2.11.0+cu130",
+  "cuda": "13.0",
+  "device": "Tesla T4",
+  "splits": {
+    "train_cortes": 8348,
+    "train_pacientes": 701,
+    "val_cortes": 653,
+    "val_pacientes": 55,
+    "test_cortes": 708,
+    "test_pacientes": 56,
+    "patient_overlap_train_val_test": 0
+  },
+  "platt_params": {
+    "v3-2D_ConvNeXt_seed42": {
+      "coef": 0.8149448586532408,
+      "intercept": -0.44424192809126384
+    },
+    "v3-2D_PeriKAN_seed42": {
+      "coef": 0.7055328767415712,
+      "intercept": 0.34112460485270374
+    },
+    "v3-2D_ConvNeXt_seed123": {
+      "coef": 0.45094287066037425,
+      "intercept": -0.0809060531070835
+    },
+    "v3-2D_PeriKAN_seed123": {
+      "coef": 0.7652299752934604,
+      "intercept": 0.32585493096817275
+    },
+    "v3-2D_ConvNeXt_seed2024": {
+      "coef": 0.62908997831987,
+      "intercept": 0.07107598251090287
+    },
+    "v3-2D_PeriKAN_seed2024": {
+      "coef": 0.6458129857804927,
+      "intercept": 0.2744194934161489
+    },
+    "v3-2D_ConvNeXt_Ensamble3": {
+      "coef": 0.6658033217023158,
+      "intercept": -0.15166135863479896
+    },
+    "v3-2D_PeriKAN_Ensamble3": {
+      "coef": 0.7934316288424605,
+      "intercept": 0.33445463579629375
+    }
+  },
+  "val_thresholds": {
+    "v3-2D_ConvNeXt_seed42": {
+      "youden": 0.59,
+      "spec85": 0.53,
+      "sens90": 0.38
+    },
+    "v3-2D_PeriKAN_seed42": {
+      "youden": 0.57,
+      "spec85": 0.57,
+      "sens90": 0.35
+    },
+    "v3-2D_ConvNeXt_seed123": {
+      "youden": 0.68,
+      "spec85": 0.59,
+      "sens90": 0.3
+    },
+    "v3-2D_PeriKAN_seed123": {
+      "youden": 0.66,
+      "spec85": 0.55,
+      "sens90": 0.25
+    },
+    "v3-2D_ConvNeXt_seed2024": {
+      "youden": 0.49,
+      "spec85": 0.67,
+      "sens90": 0.4
+    },
+    "v3-2D_PeriKAN_seed2024": {
+      "youden": 0.47,
+      "spec85": 0.65,
+      "sens90": 0.38
+    },
+    "v3-2D_ConvNeXt_Ensamble3": {
+      "youden": 0.68,
+      "spec85": 0.58,
+      "sens90": 0.35
+    },
+    "v3-2D_PeriKAN_Ensamble3": {
+      "youden": 0.49,
+      "spec85": 0.6,
+      "sens90": 0.24
+    }
+  },
+  "weights_sha256": {
+    "v3_2d_convnext_seed42.pth": "f5981c2ffcc11bc1fa2cbd6c2d2b3704cb84ff7a8ed74948c119a6fa021a5a3e",
+    "v3_2d_perikan_seed42.pth": "35af777102ce9bc8cf301aa63175974fbe9fc2197b0f005fc57185d9aff7fd99",
+    "v3_2d_convnext_seed123.pth": "3fc10703e3c0e943f0f6d34a25a4844e91a3e081aae1678c19b26bdb5f27e954",
+    "v3_2d_perikan_seed123.pth": "fa73c6b68d39ce24e7640a2010656ef67a937a7ca94ddb4cb59b86beead72f74",
+    "v3_2d_convnext_seed2024.pth": "febaa1990b556499f3717c1da75d17aac14eff58b7c19a15c672bd696f6143d0",
+    "v3_2d_perikan_seed2024.pth": "752f97ba112c9fbdf2eaa49f78073f19f78b2197fd81f5cfb3f0682111bfc948"
+  },
+  "contrato_produccion_2d_unitario": {
+    "input_size": [
+      128,
+      128
+    ],
+    "channels": 3,
+    "preprocess": "grayscale -> resize aspect-preserving INTER_CUBIC pad 128x128 -> GaussianBlur(3,3) -> CLAHE(1.5, 4x4) blend (0.88*raw + 0.12*clahe) / 255.0 -> replicate 3ch -> ImageNet norm",
+    "tta": "0.65 * orig + 0.35 * hflip",
+    "radiomics_auto_2d_13": [
+      "core_mean",
+      "core_std",
+      "core_p90",
+      "core_p10",
+      "ring_mean",
+      "ring_std",
+      "ring_p90",
+      "contrast_core_ring",
+      "ratio_core_ring",
+      "sobel_core_mean",
+      "sobel_core_p90",
+      "sobel_ring_mean",
+      "sobel_ring_p90"
+    ],
+    "human_annotations_required_at_inference": 0,
+    "gradcam_layer": "OncoScanConvNeXt2D.features[-1]"
+  },
+  "elapsed_seconds": 1025.0
+}

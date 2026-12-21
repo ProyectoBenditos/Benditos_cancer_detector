@@ -1,0 +1,92 @@
+=== OncoScan v3-2D Unitario (3 semillas: [42, 123, 2024]) | Device: cuda ===
+Inputs: {
+  "lidc_slices_dir": "/kaggle/input/datasets/zhangweiled/lidcidri/LIDC-IDRI-slices",
+  "split_csv": "/kaggle/input/datasets/luisxry/model-densenet/split_assignment.csv",
+  "iq_dir": "/kaggle/input/datasets/hamdallak/the-iqothnccd-lung-cancer-dataset/The IQ-OTHNCCD lung cancer dataset"
+}
+Escaneo LIDC completo en 69.1s: 15,548 cortes
+Partición verificada (0% fuga): train=8348 cortes (701 pacs, pos=3912) | val=653 cortes (55 pacs, pos=379) | test=708 cortes (56 pacs, pos=451)
+Pre-procesando 9,709 cortes 2D 128x128 en paralelo...
+Caché 128x128 lista en 18.6s.
+Calculando radiómica perinodular 2D pura (13 features por corte)...
+Radiómica 2D lista en 20.2s.
+[v3-2D_ConvNeXt_seed42] Train=8348 (pos=3912, neg=4436, pos_weight=1.134) | 2D puro (3ch)
+Downloading: "https://download.pytorch.org/models/convnext_tiny-983f1562.pth" to /root/.cache/torch/hub/checkpoints/convnext_tiny-983f1562.pth
+  0%|          | 0.00/109M [00:00<?, ?B/s]  6%|▋         | 6.88M/109M [00:00<00:01, 65.7MB/s] 22%|██▏       | 24.1M/109M [00:00<00:00, 131MB/s]  42%|████▏     | 46.4M/109M [00:00<00:00, 177MB/s] 65%|██████▍   | 70.9M/109M [00:00<00:00, 208MB/s] 88%|████████▊ | 96.0M/109M [00:00<00:00, 227MB/s]100%|██████████| 109M/109M [00:00<00:00, 203MB/s] 
+[v3-2D_ConvNeXt_seed42] Ep 01/20 (33.4s) | loss=0.5541/0.5701 | val_auc=0.8962 | val_auprc=0.9297 *BEST
+[v3-2D_ConvNeXt_seed42] Ep 02/20 (16.8s) | loss=0.3735/0.3938 | val_auc=0.9093 | val_auprc=0.9374 *BEST
+[v3-2D_ConvNeXt_seed42] Ep 03/20 (17.2s) | loss=0.2958/0.3775 | val_auc=0.9145 | val_auprc=0.9403 *BEST
+[v3-2D_ConvNeXt_seed42] Ep 04/20 (17.4s) | loss=0.2496/0.6680 | val_auc=0.8770 | val_auprc=0.9148
+[v3-2D_ConvNeXt_seed42] Ep 05/20 (17.7s) | loss=0.2011/0.5682 | val_auc=0.8916 | val_auprc=0.9257
+[v3-2D_ConvNeXt_seed42] Ep 06/20 (18.2s) | loss=0.1810/0.6396 | val_auc=0.8588 | val_auprc=0.9076
+[v3-2D_ConvNeXt_seed42] Ep 07/20 (18.6s) | loss=0.1369/0.7375 | val_auc=0.8895 | val_auprc=0.9248
+[v3-2D_ConvNeXt_seed42] Ep 08/20 (18.5s) | loss=0.1217/0.5448 | val_auc=0.9008 | val_auprc=0.9346
+[v3-2D_ConvNeXt_seed42] Ep 09/20 (18.1s) | loss=0.1005/0.6435 | val_auc=0.8928 | val_auprc=0.9255
+[v3-2D_ConvNeXt_seed42] Early stop en ep=9 (sin mejora en 6 épocas).
+[v3-2D_ConvNeXt_seed42] Cargando mejor checkpoint ep=3 (val_auc=0.9145)...
+[PeriKAN-2D seed=42] Mejor ep val=85 | val_auc=0.9171
+[v3-2D_ConvNeXt_seed123] Train=8348 (pos=3912, neg=4436, pos_weight=1.134) | 2D puro (3ch)
+[v3-2D_ConvNeXt_seed123] Ep 01/20 (18.5s) | loss=0.5574/0.4401 | val_auc=0.8873 | val_auprc=0.9245 *BEST
+[v3-2D_ConvNeXt_seed123] Ep 02/20 (18.5s) | loss=0.3860/0.4361 | val_auc=0.8889 | val_auprc=0.9190 *BEST
+[v3-2D_ConvNeXt_seed123] Ep 03/20 (18.4s) | loss=0.3092/0.4831 | val_auc=0.8813 | val_auprc=0.9149
+[v3-2D_ConvNeXt_seed123] Ep 04/20 (18.4s) | loss=0.2588/0.6275 | val_auc=0.8685 | val_auprc=0.9135
+[v3-2D_ConvNeXt_seed123] Ep 05/20 (18.5s) | loss=0.2129/0.5005 | val_auc=0.8948 | val_auprc=0.9308 *BEST
+[v3-2D_ConvNeXt_seed123] Ep 06/20 (18.3s) | loss=0.1722/0.5731 | val_auc=0.8765 | val_auprc=0.9170
+[v3-2D_ConvNeXt_seed123] Ep 07/20 (18.3s) | loss=0.1466/0.5094 | val_auc=0.8928 | val_auprc=0.9280
+[v3-2D_ConvNeXt_seed123] Ep 08/20 (18.3s) | loss=0.1272/0.6599 | val_auc=0.8694 | val_auprc=0.9072
+[v3-2D_ConvNeXt_seed123] Ep 09/20 (18.3s) | loss=0.1033/0.8220 | val_auc=0.8568 | val_auprc=0.8969
+[v3-2D_ConvNeXt_seed123] Ep 10/20 (18.4s) | loss=0.0821/0.7453 | val_auc=0.8653 | val_auprc=0.9003
+[v3-2D_ConvNeXt_seed123] Ep 11/20 (18.3s) | loss=0.0674/0.7458 | val_auc=0.8748 | val_auprc=0.9068
+[v3-2D_ConvNeXt_seed123] Early stop en ep=11 (sin mejora en 6 épocas).
+[v3-2D_ConvNeXt_seed123] Cargando mejor checkpoint ep=5 (val_auc=0.8948)...
+[PeriKAN-2D seed=123] Mejor ep val=30 | val_auc=0.9018
+[v3-2D_ConvNeXt_seed2024] Train=8348 (pos=3912, neg=4436, pos_weight=1.134) | 2D puro (3ch)
+[v3-2D_ConvNeXt_seed2024] Ep 01/20 (18.5s) | loss=0.5877/0.6336 | val_auc=0.8878 | val_auprc=0.9279 *BEST
+[v3-2D_ConvNeXt_seed2024] Ep 02/20 (18.5s) | loss=0.3869/0.4145 | val_auc=0.9024 | val_auprc=0.9310 *BEST
+[v3-2D_ConvNeXt_seed2024] Ep 03/20 (18.4s) | loss=0.3114/0.5112 | val_auc=0.8898 | val_auprc=0.9259
+[v3-2D_ConvNeXt_seed2024] Ep 04/20 (18.5s) | loss=0.2496/0.4326 | val_auc=0.9057 | val_auprc=0.9303 *BEST
+[v3-2D_ConvNeXt_seed2024] Ep 05/20 (18.4s) | loss=0.2051/0.5824 | val_auc=0.8802 | val_auprc=0.9184
+[v3-2D_ConvNeXt_seed2024] Ep 06/20 (18.4s) | loss=0.1779/0.4756 | val_auc=0.8953 | val_auprc=0.9116
+[v3-2D_ConvNeXt_seed2024] Ep 07/20 (18.4s) | loss=0.1439/0.7283 | val_auc=0.8713 | val_auprc=0.9065
+[v3-2D_ConvNeXt_seed2024] Ep 08/20 (18.4s) | loss=0.1200/0.6288 | val_auc=0.8904 | val_auprc=0.9121
+[v3-2D_ConvNeXt_seed2024] Ep 09/20 (18.4s) | loss=0.1005/0.7031 | val_auc=0.8794 | val_auprc=0.9164
+[v3-2D_ConvNeXt_seed2024] Ep 10/20 (18.3s) | loss=0.0848/0.8146 | val_auc=0.8783 | val_auprc=0.9077
+[v3-2D_ConvNeXt_seed2024] Early stop en ep=10 (sin mejora en 6 épocas).
+[v3-2D_ConvNeXt_seed2024] Cargando mejor checkpoint ep=4 (val_auc=0.9057)...
+[PeriKAN-2D seed=2024] Mejor ep val=59 | val_auc=0.9067
+
+================ RESUMEN v3-2D UNITARIO (TEST 708, YOUDEN) ================
+                  modelo  umbral_val  auc_roc  auc_ci_low  auc_ci_high  sensitivity  specificity       f1   ece_10
+   v3-2D_ConvNeXt_seed42        0.59 0.926648    0.890390     0.958576     0.875831     0.848249 0.892655 0.013033
+    v3-2D_PeriKAN_seed42        0.57 0.926519    0.888274     0.959162     0.875831     0.844358 0.891648 0.022967
+  v3-2D_ConvNeXt_seed123        0.68 0.921290    0.886392     0.952334     0.844789     0.863813 0.878893 0.046855
+   v3-2D_PeriKAN_seed123        0.66 0.922904    0.887598     0.953821     0.851441     0.859922 0.881745 0.053931
+ v3-2D_ConvNeXt_seed2024        0.49 0.888359    0.840151     0.932285     0.889135     0.704280 0.864224 0.027138
+  v3-2D_PeriKAN_seed2024        0.47 0.890749    0.844540     0.933359     0.893570     0.692607 0.863880 0.027444
+v3-2D_ConvNeXt_Ensamble3        0.68 0.925665    0.887696     0.958089     0.833703     0.883268 0.877480 0.031490
+ v3-2D_PeriKAN_Ensamble3        0.49 0.927649    0.889810     0.959629     0.911308     0.797665 0.899344 0.020769
+
+================ MEDIA ± DE (3 SEMILLAS, YOUDEN) ================
+v3-2D_ConvNeXt   | AUC=0.9121±0.0207 | Sens=86.99±2.28% | Esp=80.54±8.80% | F1=0.8786±0.0142
+v3-2D_PeriKAN    | AUC=0.9134±0.0197 | Sens=87.36±2.12% | Esp=79.90±9.24% | F1=0.8791±0.0141
+
+================ AUDITORÍA INTERIOR VS BORDE (TEST 708) ================
+                  modelo subgrupo  n_cortes  n_positivos  n_negativos  thr_youden_val  auc_roc    auprc  sensitivity  specificity       f1  tn  fp  fn  tp
+v3-2D_ConvNeXt_Ensamble3 interior       485          401           84            0.68 0.910195 0.977973     0.877805     0.821429 0.916667  69  15  49 352
+v3-2D_ConvNeXt_Ensamble3    borde       223           50          173            0.68 0.831676 0.582658     0.480000     0.913295 0.539326 158  15  26  24
+v3-2D_ConvNeXt_Ensamble3    todos       708          451          257            0.68 0.925665 0.955840     0.833703     0.883268 0.877480 227  30  75 376
+ v3-2D_PeriKAN_Ensamble3 interior       485          401           84            0.49 0.912540 0.978549     0.940150     0.738095 0.942500  62  22  24 377
+ v3-2D_PeriKAN_Ensamble3    borde       223           50          173            0.49 0.841272 0.599320     0.680000     0.826590 0.596491 143  30  16  34
+ v3-2D_PeriKAN_Ensamble3    todos       708          451          257            0.49 0.927649 0.956768     0.911308     0.797665 0.899344 205  52  40 411
+
+=== VALIDACIÓN EXTERNA ZERO-SHOT EN IQ-OTH/NCCD (/kaggle/input/datasets/hamdallak/the-iqothnccd-lung-cancer-dataset/The IQ-OTHNCCD lung cancer dataset) ===
+Cortes externos IQ-OTH/NCCD: 1097
+                             escenario_externo  n_cortes  n_positivos  n_negativos  umbral_lidc_youden  auc_roc  auc_ic95_inf  auc_ic95_sup    auprc  sensitivity  specificity       f1    brier   ece_10
+IQ-OTH Normal vs Anormal — v3-2D_ConvNeXt_Ens3      1097          681          416                0.68 0.646423      0.615137      0.678928 0.737145     0.333333     0.850962 0.468041 0.226767 0.052472
+ IQ-OTH Normal vs Anormal — v3-2D_PeriKAN_Ens3      1097          681          416                0.49 0.647761      0.616767      0.681284 0.732748     0.841410     0.281250 0.737927 0.225146 0.054744
+IQ-OTH Normal vs Maligno — v3-2D_ConvNeXt_Ens3       977          561          416                0.68 0.673728      0.639549      0.706238 0.718192     0.358289     0.850962 0.487864 0.224952 0.038173
+ IQ-OTH Normal vs Maligno — v3-2D_PeriKAN_Ens3       977          561          416                0.49 0.675350      0.640389      0.708219 0.713197     0.871658     0.281250 0.724981 0.227563 0.069559
+
+ZIP CSVs/Log: /kaggle/working/entrega_v3_2d_csvs_y_manifiesto.zip (275,084 bytes)
+ZIP Pesos PTH: /kaggle/working/entrega_v3_2d_pesos_pth.zip (309,881,834 bytes)
+V3_2D_UNITARIO_COMPLETADO_SIN_ERRORES

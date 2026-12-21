@@ -1,0 +1,5 @@
+escenario_externo,n_cortes,n_positivos,n_negativos,umbral_lidc_youden,auc_roc,auc_ic95,auprc,sensibilidad_pct,especificidad_pct,f1,brier,ece_10
+IQ-OTH Normal vs Anormal — v3-2D_ConvNeXt_Ens3,1097,681,416,0.68,0.6464,"[0.6151, 0.6789]",0.7371,33.33,85.1,0.468,0.2268,0.0525
+IQ-OTH Normal vs Anormal — v3-2D_PeriKAN_Ens3,1097,681,416,0.49,0.6478,"[0.6168, 0.6813]",0.7327,84.14,28.12,0.7379,0.2251,0.0547
+IQ-OTH Normal vs Maligno — v3-2D_ConvNeXt_Ens3,977,561,416,0.68,0.6737,"[0.6395, 0.7062]",0.7182,35.83,85.1,0.4879,0.225,0.0382
+IQ-OTH Normal vs Maligno — v3-2D_PeriKAN_Ens3,977,561,416,0.49,0.6754,"[0.6404, 0.7082]",0.7132,87.17,28.12,0.725,0.2276,0.0696
