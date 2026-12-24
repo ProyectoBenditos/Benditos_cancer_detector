@@ -1,0 +1,4 @@
+# Extra dependencies for the LOCAL twin laboratory (Python 3.11).
+# Install requirements-ml.txt first; production API dependencies stay separate.
+vtk==9.5.2
+SimpleITK==2.5.3

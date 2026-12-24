@@ -62,5 +62,11 @@ scripts/*
 !scripts/prepare_practice_cases.py
 !scripts/practice_cases.py
 !scripts/requirements-practice.txt
+!scripts/prepare_lung_twin.py
+!scripts/serve_lung_twin.py
+!scripts/check_lung_twin_browser.py
 !scripts/tests/
 apps/api/scripts/
+
+# Pesos locales ConvNeXt-Tiny v3. Ver docs/volume-rendering/GEMELO-LOCAL.md.
+docs/modelo-v3-convnext-perikan/weights/*convnext25d*.pth

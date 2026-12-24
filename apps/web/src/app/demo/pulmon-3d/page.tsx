@@ -18,6 +18,9 @@ export default function LungDemoPage() {
           <p className="mt-3 text-sm leading-6 text-slate-600">Una TC torácica real de 139 cortes. Los cinco lóbulos se segmentan con MONAI; el mapa HiResCAM del modelo local se calcula por corte y se registra sobre el volumen. Cambia de vista, gira los pulmones o abre un plano para explorar su interior.</p>
         </div>
         <ViewerDemo />
+        <Link href="/demo/gemelo-pulmonar" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-brand-primary hover:underline">
+          Abrir laboratorio local de mallas y comparación de estudios<ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
         <div className="mt-5 flex flex-col justify-between gap-3 text-xs leading-5 text-slate-500 sm:flex-row">
           <p className="max-w-2xl">Demostración con CTChest de 3D Slicer. La activación explica el componente neuronal del clasificador y no confirma la presencia de un tumor. La respiración del visor es ilustrativa.</p>
           <a href="https://slicer.readthedocs.io/en/latest/user_guide/modules/sampledata.html" target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 text-slate-700 hover:underline">Fuente de la TC<ArrowUpRight className="h-3 w-3" /></a>

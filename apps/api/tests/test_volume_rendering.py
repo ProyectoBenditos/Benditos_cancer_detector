@@ -74,8 +74,12 @@ def test_nifti_upload_exposes_row_column_spacing_after_canonicalization(
                              [0, np.sin(angle), np.cos(angle), 0], [0, 0, 0, 1]])
         affine = rotation @ affine
     nib.save(nib.Nifti1Image(volume, affine), path)
-    response = client.post("/api/v1/dicom/upload", headers=auth_headers,
-                           files={"file": (path.name, path.read_bytes(), "application/octet-stream")})
+    response = client.post(
+        "/api/v1/dicom/upload",
+        headers=auth_headers,
+        files={"file": (path.name, path.read_bytes(), "application/octet-stream")},
+        data={"patient_id": "patient-uuid-test"},
+    )
     assert response.status_code == 200
     meta = response.json()["volume_metadata"]
     assert meta["pixel_spacing"] == [3, 2]

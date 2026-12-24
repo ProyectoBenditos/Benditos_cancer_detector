@@ -20,6 +20,8 @@ from app.services.dicom_series import SIZE_LIMIT_MESSAGE, SeriesError, read_ct_s
 class CTVolume:
     hu: np.ndarray
     spacing: tuple[float, float, float]  # slice, row, column (mm)
+    # Origin of the canonical RAS image BEFORE reversing rows/columns for rendering.
+    origin_ras: tuple[float, float, float] = (0.0, 0.0, 0.0)
 
     def metadata(self) -> dict:
         depth, rows, columns = self.hu.shape
@@ -34,25 +36,38 @@ class CTVolume:
 
 
 def from_nifti(image) -> CTVolume:
+    if len(image.shape) != 3 or min(image.shape) < 2:
+        raise ValueError("Se requiere una TC tridimensional con al menos dos cortes.")
+    # NIfTI spatial units are not necessarily millimetres. Preserve the physical
+    # coordinate system when a converted study declares metres or micrometres.
+    unit = image.header.get_xyzt_units()[0]
+    factor = {"meter": 1000.0, "micron": 0.001}.get(unit, 1.0)
+    if factor != 1.0:
+        affine = image.affine.copy()
+        affine[:3, :] *= factor
+        header = image.header.copy()
+        header.set_xyzt_units("mm")
+        image = nib.Nifti1Image(np.asarray(image.dataobj), affine, header)
     canonical = nib.as_closest_canonical(image)
     matrix = canonical.affine[:3, :3]
     if not np.allclose(matrix, np.diag(canonical.header.get_zooms()[:3]), atol=1e-4):
         from nibabel.processing import resample_to_output
         canonical = resample_to_output(canonical, voxel_sizes=canonical.header.get_zooms()[:3], order=1, cval=-1000)
     values = canonical.get_fdata(dtype=np.float32)
-    if values.ndim != 3 or min(values.shape) < 2:
-        raise ValueError("Se requiere una TC tridimensional con al menos dos cortes.")
     if not np.isfinite(values).all():
         raise ValueError("La TC contiene intensidades no finitas.")
     zooms = canonical.header.get_zooms()[:3]
     if min(zooms) <= 0:
         raise ValueError("El espaciado físico de la TC no es válido.")
-    return CTVolume(np.ascontiguousarray(values[::-1, ::-1, :].transpose(2, 1, 0)), tuple(float(v) for v in zooms[::-1]))
+    return CTVolume(np.ascontiguousarray(values[::-1, ::-1, :].transpose(2, 1, 0)),
+                    tuple(float(v) for v in zooms[::-1]), tuple(float(v) for v in canonical.affine[:3, 3]))
 
 
 def to_nifti(volume: CTVolume):
     ras = volume.hu[:, ::-1, ::-1].transpose(2, 1, 0)
-    return nib.Nifti1Image(ras, np.diag([*volume.spacing[::-1], 1.0]))
+    affine = np.diag([*volume.spacing[::-1], 1.0])
+    affine[:3, 3] = volume.origin_ras
+    return nib.Nifti1Image(ras, affine)
 
 
 def read_ct(data: bytes, filename: str) -> CTVolume:
@@ -94,7 +109,7 @@ def read_ct(data: bytes, filename: str) -> CTVolume:
     else:
         count = int(getattr(first, "NumberOfFrames", 1))
         if count < 2:
-            raise ValueError("Un corte aislado no contiene anatomía 3D.")
+            raise ValueError("Para reconstruir en 3D, suba la serie completa de TC. Puede usar un corte aislado en el visor 2D.")
         if getattr(first, "PerFrameFunctionalGroupsSequence", None) is not None:
             raise ValueError("Enhanced multiframe requiere extraer primero su geometría por frame.")
         distance = getattr(first, "SpacingBetweenSlices", getattr(first, "SliceThickness", None))
@@ -127,7 +142,7 @@ def render_grid(volume: CTVolume, max_xy=384, max_slices=384) -> CTVolume:
     factors = tuple(new / old for new, old in zip(target, shape))
     values = zoom(volume.hu, factors, order=1, prefilter=False) if target != shape else volume.hu.copy()
     spacing = tuple(old_spacing / factor for old_spacing, factor in zip(volume.spacing, factors))
-    return CTVolume(np.ascontiguousarray(values), spacing)
+    return CTVolume(np.ascontiguousarray(values), spacing, volume.origin_ras)
 
 
 def pack_atlas(volume: np.ndarray, labels=False):

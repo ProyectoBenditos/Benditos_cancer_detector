@@ -37,7 +37,7 @@ def network():
     return model.eval()
 
 
-def segment_lobes(volume: CTVolume):
+def segment_lobes(volume: CTVolume, *, include_thoracic: bool = False):
     source = to_nifti(volume)
     values = np.asarray(source.dataobj, dtype=np.float32)
     # Out-of-field CT padding (e.g. -3024 HU in Slicer's CTChest) is not
@@ -69,7 +69,10 @@ def segment_lobes(volume: CTVolume):
             if device.type == "cuda":
                 torch.cuda.empty_cache()
     mapped = np.zeros_like(labels, dtype=np.uint8)
-    for source_label, target_label in LABEL_MAP.items():
+    # Bundle 0.2.9's published class map: 43=trachea, 49=pulmonary_artery.
+    # These are coarse proximal structures, NOT the distal bronchial/vascular trees.
+    label_map = {**LABEL_MAP, **({43: 6, 49: 7} if include_thoracic else {})}
+    for source_label, target_label in label_map.items():
         mapped[labels == source_label] = target_label
     mask_image = nib.Nifti1Image(mapped, np.asarray(prepared.affine))
     aligned = resample_from_to(mask_image, source, order=0, cval=0)
@@ -78,7 +81,7 @@ def segment_lobes(volume: CTVolume):
         "method": "MONAI SegResNet wholeBody_ct_segmentation lowres",
         "bundle_revision": MODEL_REVISION, "checkpoint_md5": CHECKPOINT_MD5,
         "checkpoint_sha256": hashlib.sha256(CHECKPOINT.read_bytes()).hexdigest(),
-        "sampling_mm": 3, "device": str(device), "label_map": LABEL_MAP,
+        "sampling_mm": 3, "device": str(device), "label_map": label_map,
         "grid": "same_as_render_ct", "is_manual_ground_truth": False,
         "preprocessing": "out-of-field values below -1500 HU replaced by -1000 HU before MONAI normalization",
         "training_transforms": "NormalizeIntensity(nonzero), CropForeground(margin=10,k_divisible=96), GaussianSmooth(sigma=0.4), ScaleIntensity(-1,1)",
