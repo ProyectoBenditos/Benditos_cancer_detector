@@ -1,4 +1,4 @@
-subconjunto,pacientes,cortes_totales,positivos_ge3_lectores,negativos_le1_lector,cortes_interiores,cortes_borde,pacientes_compartidos_con_otros,uso
+subconjunto,pacientes,cortes_totales,positivos_4_de_4_lectores,negativos_le1_de_4_lectores,cortes_interiores,cortes_borde,pacientes_compartidos_con_otros,uso
 Entrenamiento (LIDC-IDRI),701,8348,—,—,—,—,0,Ajuste ConvNeXt-Tiny 2D y PeriKAN-2D
 Validación (LIDC-IDRI),55,653,379,274,449,204,0,"Parada temprana, Platt, umbrales y conformal"
 Prueba interna (LIDC-IDRI),56,708,451,257,485,223,0,Evaluación final (partición por paciente)

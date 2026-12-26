@@ -23,5 +23,6 @@ Paquete listo para redacción del artículo (figuras en `figuras_png_300dpi/` y 
 7. `Fig07_Prediccion_Conformal_Cobertura_y_Derivacion_v3_2d` — Cobertura empírica, derivación y conjuntos vacíos.
 8. `Fig08_Interpretabilidad_PeriKAN_y_Validacion_Externa_IQOTH_v3_2d` — Curvas aditivas PeriKAN-2D y ROC externa IQ-OTH/NCCD.
 
-## Nota sobre pesos de gran tamaño
-- Los 3 checkpoints `v3_2d_convnext_seed*.pth` (~106 MB c/u, `entrega_v3_2d_pesos_pth.zip` = `295.5 MB`) superan el límite de 100 MB por archivo de GitHub; se conservan en local y sus SHA-256 exactos están registrados en `Tabla07` y `manifiesto_v3_2d_sha256.json`.
+## Nota sobre criterio de consenso y pesos de gran tamaño
+- Etiquetado LIDC-IDRI exacto: `valid_masks == 4`; **Positivo = 4/4 lectores (`votos_pos == 4`)**, **Negativo = ≤1/4 lectores (`votos_pos <= 1`)**; los cortes con 2 o 3 votos positivos (y los que tienen <4 máscaras válidas) se descartan.
+- Los 3 checkpoints `v3_2d_convnext_seed*.pth` (~106 MB c/u, `entrega_v3_2d_pesos_pth.zip` = `295.5 MB`) superan el límite de 100 MB por archivo de GitHub y se publican como **GitHub Release (`v3-2d-weights`)**; sus SHA-256 exactos están registrados en `Tabla07` y `manifiesto_v3_2d_sha256.json`.

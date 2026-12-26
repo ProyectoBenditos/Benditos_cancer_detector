@@ -215,12 +215,19 @@ def main() -> None:
         for k in ("auc_roc", "auprc", "sensitivity", "specificity", "f1", "brier", "ece_10"):
             check_val(f"Externa {scen} {k}", row[k], cm[k])
 
-    # 4. Verificar 0 pacientes compartidos val vs test
-    val_pts = set(preds_val["v3-2D_PeriKAN_Ensamble3"]["patient_id"].unique())
-    test_pts = set(preds_test["v3-2D_PeriKAN_Ensamble3"]["patient_id"].unique())
+    # 4. Verificar 0 pacientes compartidos val vs test y regla exacta 4/4 votos
+    val_df_chk = preds_val["v3-2D_PeriKAN_Ensamble3"]
+    test_df_chk = preds_test["v3-2D_PeriKAN_Ensamble3"]
+    val_pts = set(val_df_chk["patient_id"].unique())
+    test_pts = set(test_df_chk["patient_id"].unique())
     overlap_vt = len(val_pts & test_pts)
     check_int("Solapamiento pacientes val/test", 0, overlap_vt)
     check_int("Overlap reportado manifiesto", 0, manifest["splits"]["patient_overlap_train_val_test"])
+    # Regla exacta: valid_masks==4; votos_pos==4 -> 1; votos_pos<=1 -> 0; votos_pos in {2,3} descartados
+    check_int("Val positivos con votos_pos != 4", 0, int((val_df_chk[val_df_chk["etiqueta"] == 1]["votos_pos"] != 4).sum()))
+    check_int("Val negativos con votos_pos > 1", 0, int((val_df_chk[val_df_chk["etiqueta"] == 0]["votos_pos"] > 1).sum()))
+    check_int("Test positivos con votos_pos != 4", 0, int((test_df_chk[test_df_chk["etiqueta"] == 1]["votos_pos"] != 4).sum()))
+    check_int("Test negativos con votos_pos > 1", 0, int((test_df_chk[test_df_chk["etiqueta"] == 0]["votos_pos"] > 1).sum()))
 
     if not audit_ok:
         print("AUDITORÍA FALLIDA:")
@@ -239,8 +246,8 @@ def main() -> None:
             "subconjunto": "Entrenamiento (LIDC-IDRI)",
             "pacientes": manifest["splits"]["train_pacientes"],
             "cortes_totales": manifest["splits"]["train_cortes"],
-            "positivos_ge3_lectores": "—",
-            "negativos_le1_lector": "—",
+            "positivos_4_de_4_lectores": "—",
+            "negativos_le1_de_4_lectores": "—",
             "cortes_interiores": "—",
             "cortes_borde": "—",
             "pacientes_compartidos_con_otros": 0,
@@ -250,8 +257,8 @@ def main() -> None:
             "subconjunto": "Validación (LIDC-IDRI)",
             "pacientes": manifest["splits"]["val_pacientes"],
             "cortes_totales": int(len(df_val_ref)),
-            "positivos_ge3_lectores": int((df_val_ref["etiqueta"] == 1).sum()),
-            "negativos_le1_lector": int((df_val_ref["etiqueta"] == 0).sum()),
+            "positivos_4_de_4_lectores": int((df_val_ref["etiqueta"] == 1).sum()),
+            "negativos_le1_de_4_lectores": int((df_val_ref["etiqueta"] == 0).sum()),
             "cortes_interiores": int((~is_b_val).sum()),
             "cortes_borde": int(is_b_val.sum()),
             "pacientes_compartidos_con_otros": 0,
@@ -261,8 +268,8 @@ def main() -> None:
             "subconjunto": "Prueba interna (LIDC-IDRI)",
             "pacientes": manifest["splits"]["test_pacientes"],
             "cortes_totales": int(len(df_test_ref)),
-            "positivos_ge3_lectores": int((df_test_ref["etiqueta"] == 1).sum()),
-            "negativos_le1_lector": int((df_test_ref["etiqueta"] == 0).sum()),
+            "positivos_4_de_4_lectores": int((df_test_ref["etiqueta"] == 1).sum()),
+            "negativos_le1_de_4_lectores": int((df_test_ref["etiqueta"] == 0).sum()),
             "cortes_interiores": int((~is_b_test).sum()),
             "cortes_borde": int(is_b_test.sum()),
             "pacientes_compartidos_con_otros": 0,
@@ -272,8 +279,8 @@ def main() -> None:
             "subconjunto": "Externa Zero-Shot (IQ-OTH/NCCD)",
             "pacientes": "N/D (etiqueta por imagen)",
             "cortes_totales": int(len(ext_pred)),
-            "positivos_ge3_lectores": int((ext_pred["clase_iq"] != "Normal").sum()),
-            "negativos_le1_lector": int((ext_pred["clase_iq"] == "Normal").sum()),
+            "positivos_4_de_4_lectores": int((ext_pred["clase_iq"] != "Normal").sum()),
+            "negativos_le1_de_4_lectores": int((ext_pred["clase_iq"] == "Normal").sum()),
             "cortes_interiores": "N/A",
             "cortes_borde": "N/A",
             "pacientes_compartidos_con_otros": 0,
@@ -531,8 +538,8 @@ def main() -> None:
     brd_vals = [int(is_b_val.sum()), int(is_b_test.sum())]
     x = np.arange(len(cats))
     w = 0.34
-    ax2.bar(x - w/2, pos_vals, width=w, color="#222222", edgecolor="#111111", label="Positivo (≥3 votos radiólogos)")
-    ax2.bar(x - w/2, neg_vals, width=w, bottom=pos_vals, color="#BDBDBD", edgecolor="#111111", hatch="///", label="Negativo (≤1 voto radiólogo)")
+    ax2.bar(x - w/2, pos_vals, width=w, color="#222222", edgecolor="#111111", label="Positivo (4/4 lectores)")
+    ax2.bar(x - w/2, neg_vals, width=w, bottom=pos_vals, color="#BDBDBD", edgecolor="#111111", hatch="///", label="Negativo (≤1/4 lectores)")
     ax2.bar(x + w/2, int_vals, width=w, color="#555555", edgecolor="#111111", label="Corte interior")
     ax2.bar(x + w/2, brd_vals, width=w, bottom=int_vals, color="#EAEAEA", edgecolor="#111111", hatch="...", label="Corte de borde")
     ax2.set_xticks(x)
@@ -596,7 +603,7 @@ def main() -> None:
         ax.set_xticks([0, 1])
         ax.set_xticklabels(["Pred. Neg.", "Pred. Pos."])
         ax.set_yticks([0, 1])
-        ax.set_yticklabels(["Negativo\n(≤1 voto)", "Positivo\n(≥3 votos)"])
+        ax.set_yticklabels(["Negativo\n(≤1/4 lectores)", "Positivo\n(4/4 lectores)"])
         ax.set_title(f"{title}\nSens {r['sensitivity']*100:.1f}% · Espec {r['specificity']*100:.1f}%", fontsize=8.8)
     fig.suptitle("Matrices de confusión — v3-2D_PeriKAN_Ensamble3 (n=708 cortes, 56 pacientes)", fontsize=10, fontweight="bold", y=1.03)
     fig.tight_layout()
@@ -606,10 +613,10 @@ def main() -> None:
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.2, 3.8))
     p_ens = preds_test["v3-2D_PeriKAN_Ensamble3"]
     bins = np.linspace(0, 1, 21)
-    ax1.hist(p_ens[p_ens["etiqueta"] == 0]["p_platt"], bins=bins, alpha=0.75, color="#BDBDBD", edgecolor="#222222", hatch="///", label="Negativo (≤1 voto, n=257)")
-    ax1.hist(p_ens[p_ens["etiqueta"] == 1]["p_platt"], bins=bins, alpha=0.72, color="#333333", edgecolor="#000000", label="Positivo (≥3 votos, n=451)")
+    ax1.hist(p_ens[p_ens["etiqueta"] == 0]["p_platt"], bins=bins, alpha=0.75, color="#BDBDBD", edgecolor="#222222", hatch="///", label="Negativo (≤1/4 lectores, n=257)")
+    ax1.hist(p_ens[p_ens["etiqueta"] == 1]["p_platt"], bins=bins, alpha=0.72, color="#333333", edgecolor="#000000", label="Positivo (4/4 lectores, n=451)")
     ax1.axvline(0.49, color="#000000", linestyle="--", linewidth=1.3, label="Umbral Youden (0.49)")
-    ax1.set_xlabel("Probabilidad calibrada de presencia de nódulo\n(consenso ≥3/4 lectores)")
+    ax1.set_xlabel("Probabilidad calibrada de presencia de nódulo\n(unanimidad 4/4 lectores)")
     ax1.set_ylabel("Número de cortes")
     ax1.set_title("A. Separación de clases en prueba (n=708)")
     ax1.legend(loc="upper center", fontsize=7.2)
@@ -625,8 +632,8 @@ def main() -> None:
         patch.set_facecolor(sh)
         patch.set_edgecolor("#111111")
     ax2.axhline(0.49, color="#000000", linestyle="--", linewidth=1.0)
-    ax2.set_ylabel("Probabilidad calibrada de presencia de nódulo\n(consenso ≥3/4 lectores)")
-    ax2.set_title("B. Distribución según votos de radiólogos (LIDC-IDRI)")
+    ax2.set_ylabel("Probabilidad calibrada de presencia de nódulo\n(unanimidad 4/4 lectores)")
+    ax2.set_title("B. Distribución según votos de radiólogos (2 y 3 desc.)")
     ax2.grid(axis="y")
     fig.tight_layout()
     save_fig(fig, "Fig04_Distribucion_Probabilidades_y_Consenso_v3_2d")
@@ -652,7 +659,7 @@ def main() -> None:
                  label=f"{lbl}\nECE={ece:.4f} · Brier={brier:.4f}")
     ax1.plot([0, 1], [0, 1], color="#BBBBBB", linestyle=":", linewidth=1.1, label="Calibración ideal")
     ax1.set_xlabel("Probabilidad predicha media por decil")
-    ax1.set_ylabel("Frecuencia empírica de positivos (≥3 votos)")
+    ax1.set_ylabel("Frecuencia empírica de positivos (4/4 lectores)")
     ax1.set_title("A. Diagrama de fiabilidad (PeriKAN Ensamble-3)")
     ax1.legend(loc="upper left", fontsize=7.2)
     ax1.grid(True)
@@ -794,7 +801,8 @@ def main() -> None:
         "1. `resumen_v3_2d_bootstrap.csv` vs. cada `*_test_708.csv`: AUC-ROC, AUPRC, sensibilidad, especificidad, F1, Brier, ECE-10 y conteos enteros `TN/FP/FN/TP`.",
         "2. `auditoria_interior_vs_borde_v3_2d.csv` vs. partición exacta interior (`485`) / borde (`223`) de `*_test_708.csv`.",
         "3. `validacion_externa_iqothnccd_resumen_v3_2d.csv` vs. `validacion_externa_iqothnccd_predicciones_v3_2d.csv`.",
-        "4. Terminología auditada: **Partición por paciente**, **Negativo (≤1 voto radiólogo)** / **Positivo (≥3 votos radiólogos)**, **Probabilidad calibrada de presencia de nódulo (consenso ≥3/4 lectores)**, **Cobertura empírica**.",
+        "4. Terminología auditada: **Partición por paciente**, **Negativo (≤1/4 lectores)** / **Positivo (4/4 lectores; cortes con 2 o 3 votos descartados)**, **Probabilidad calibrada de presencia de nódulo (unanimidad 4/4 lectores)**, **Cobertura empírica**.",
+        "5. Regla de votos verificada en `val` (653) y `test` (708): todos los positivos tienen `votos_pos == 4` (val `379`, test `451`); todos los negativos tienen `votos_pos <= 1` (val `10` con 0 votos y `264` con 1 voto; test `3` con 0 votos y `254` con 1 voto).",
         "",
     ]
     (OUT / "INFORME_COHERENCIA_V3_2D.md").write_text("\n".join(informe), encoding="utf-8")
@@ -826,8 +834,9 @@ def main() -> None:
         "7. `Fig07_Prediccion_Conformal_Cobertura_y_Derivacion_v3_2d` — Cobertura empírica, derivación y conjuntos vacíos.",
         "8. `Fig08_Interpretabilidad_PeriKAN_y_Validacion_Externa_IQOTH_v3_2d` — Curvas aditivas PeriKAN-2D y ROC externa IQ-OTH/NCCD.",
         "",
-        "## Nota sobre pesos de gran tamaño",
-        "- Los 3 checkpoints `v3_2d_convnext_seed*.pth` (~106 MB c/u, `entrega_v3_2d_pesos_pth.zip` = `295.5 MB`) superan el límite de 100 MB por archivo de GitHub; se conservan en local y sus SHA-256 exactos están registrados en `Tabla07` y `manifiesto_v3_2d_sha256.json`.",
+        "## Nota sobre criterio de consenso y pesos de gran tamaño",
+        "- Etiquetado LIDC-IDRI exacto: `valid_masks == 4`; **Positivo = 4/4 lectores (`votos_pos == 4`)**, **Negativo = ≤1/4 lectores (`votos_pos <= 1`)**; los cortes con 2 o 3 votos positivos (y los que tienen <4 máscaras válidas) se descartan.",
+        "- Los 3 checkpoints `v3_2d_convnext_seed*.pth` (~106 MB c/u, `entrega_v3_2d_pesos_pth.zip` = `295.5 MB`) superan el límite de 100 MB por archivo de GitHub y se publican como **GitHub Release (`v3-2d-weights`)**; sus SHA-256 exactos están registrados en `Tabla07` y `manifiesto_v3_2d_sha256.json`.",
         "",
     ]
     (OUT / "CATALOGO_FIGURAS_Y_TABLAS_V3_2D.md").write_text("\n".join(catalogo), encoding="utf-8")
